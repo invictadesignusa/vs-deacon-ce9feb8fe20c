@@ -87,7 +87,7 @@ svg.curve{width:100%;height:110px}.curve path{fill:none;stroke:var(--orange);str
 .wiz-meta{font-family:"JetBrains Mono";font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--grey);display:flex;justify-content:space-between;gap:10px}
 .wiz-meta b{color:var(--orange)}
 .wiz-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
-.wiz-nav{display:flex;gap:8px;margin-top:16px}.wiz-nav .btn{flex:1}.wiz-nav .btn:disabled{opacity:.35;cursor:default}
+.wiz-nav{display:flex;gap:8px;margin-top:16px;position:sticky;bottom:calc(54px + env(safe-area-inset-bottom));z-index:45;background:var(--panel);padding:10px 0 6px}.wiz-steps{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0 2px}.wiz-steps button{width:30px;height:30px;border-radius:999px;border:1px solid var(--line);background:var(--asphalt);color:var(--grey);font-family:"JetBrains Mono";font-size:12px;cursor:pointer}.wiz-steps button.done{color:var(--bone);border-color:var(--orange)}.wiz-steps button.now{background:var(--orange);color:var(--asphalt);font-weight:700;border-color:var(--orange)}.ask-head{width:100%;display:flex;justify-content:space-between;align-items:center;background:none;border:0;color:var(--bone);cursor:pointer;padding:0;text-align:left}.ask-head h3{margin:0}.ask-chev{color:var(--orange);font-size:22px;transition:transform .25s}.ask-card.open .ask-chev{transform:rotate(180deg)}.ask-body{display:none;margin-top:12px}.ask-card.open .ask-body{display:block}.wiz-nav .btn{flex:1}.wiz-nav .btn:disabled{opacity:.35;cursor:default}
 .deacon .entry{font-family:"JetBrains Mono";font-size:12.5px;color:var(--grey);border:1px solid var(--line);border-radius:8px;padding:9px 11px;margin:10px 0;background:var(--asphalt)}
 .deacon .entry b{color:var(--orange)}
 .sheet{margin-top:16px;border:1px solid var(--line);border-radius:10px;background:var(--asphalt);padding:14px}
@@ -207,8 +207,9 @@ footer .logo{color:var(--bone)}
  <section class="track on" id="track-tuning">
   <h2>VS<span class="slash">//</span>Tuning</h2>
   <p class="sub">Deacon guides every entry, from target to final datalog. The calculators prove it.</p>
-  <div class="card">
-   <h3>Ask Deacon</h3>
+  <div class="card ask-card" id="askCard">
+   <button type="button" class="ask-head" id="askToggle" aria-expanded="false" aria-controls="askBody"><h3>Ask Deacon</h3><span class="ask-chev" aria-hidden="true">▾</span></button>
+   <div class="ask-body" id="askBody">
    <div class="ask">
     <input id="deaconQ" placeholder="Size injectors for 800 hp E85 twin-turbo…" aria-label="Ask Deacon">
     <button class="btn" id="deaconBtn">Ask</button>
@@ -222,12 +223,13 @@ footer .logo{color:var(--bone)}
    </div>
    <div class="deacon" id="deaconOut" aria-live="polite"></div>
    <p class="small">DEMO — ALPHA, DO NOT FLASH. Model deacon-aggregate-cell-model-1.7.0-3bar-flex-dec23. No flashing, no live backend. In the product, every revision is server-checked before it can be written.</p>
+   </div>
   </div>
   <div class="card" id="deaconWizard">
    <h3>Deacon Tuning Wizard</h3>
    <p>GM P01/P59 calibration, entry by entry. Fuel first, rich to lean. Timing second, conservative to aggressive. Transmission last.</p>
    <div class="wiz-meta"><span id="wizPhase"></span><b id="wizCount"></b></div>
-   <div class="wiz-progress"><i id="wizBar"></i></div>
+   <div class="wiz-progress"><i id="wizBar"></i></div><div class="wiz-steps" id="wizSteps" aria-label="Wizard steps — tap a prior step to go back"></div>
    <h3 id="wizTitle" style="font-size:24px"></h3>
    <div class="wiz-fields" id="wizFields"></div>
    <div class="deacon" id="wizDeacon" aria-live="polite"></div>
@@ -361,7 +363,7 @@ function gateItems(){
  if(state.fuel==="e85"&&state.flex!=="yes")g.push({field:"flex",step:4,label:"ethanol content sensor (or fixed-blend acceptance)",msg:"E85 without content sensor = fixed-blend calibration only."});
  return g;
 }
-function tacPedalLabel(){return {truck:"stock Gen III truck TAC + pedal",corvette:"Corvette TAC + pedal",psi:"PSI conversion kit TAC + pedal",cable:"cable — no TAC/pedal",unknown:"don't know — Deacon models Gen III truck family, verify before load"}[state.tacPedal]||state.tacPedal;}
+function tacPedalLabel(){if(state.throttle==="dbc")return "cable — no TAC/pedal, idle via IAC";return {truck:"stock Gen III truck TAC + pedal",corvette:"Corvette TAC + pedal",psi:"PSI conversion kit TAC + pedal",cable:"cable — no TAC/pedal",unknown:"don't know — Deacon models Gen III truck family, verify before load"}[state.tacPedal]||state.tacPedal;}
 function gates(){return gateItems().map(x=>x.msg);}
 function goToGate(items){
  const first=items[0];if(!first)return;
@@ -478,9 +480,11 @@ function renderWizard(){
   $("#wizCount").textContent="Step "+(state.wiz+1)+" of "+STEPS.length;
   $("#wizBar").style.width=((state.wiz+1)/STEPS.length*100)+"%";
   $("#wizTitle").textContent=st.title;
+  $("#wizSteps").innerHTML=STEPS.map((x,i)=>'<button type="button" data-step="'+i+'" class="'+(i===state.wiz?"now":i<state.wiz?"done":"")+'" '+(i>state.wiz?"disabled":"")+' aria-label="Step '+(i+1)+": "+esc(x.title)+'">'+(i+1)+'</button>').join("");
+  $$("#wizSteps [data-step]").forEach(b=>b.addEventListener("click",()=>{const n=+b.dataset.step;if(n<=state.wiz){state.wiz=n;render();renderWizard();$("#deaconWizard").scrollIntoView({behavior:"smooth",block:"start"});}}));
   const missingFields=new Set(gateItems().map(x=>x.field));
   let advOpen=false;
-  $("#wizFields").innerHTML=st.fields.map(f=>{
+  $("#wizFields").innerHTML=st.fields.filter(f=>!(state.throttle==="dbc"&&["tacPedal","tacId","pedalId"].includes(f[0]))).map(f=>{
     const key=f[0],label=f[1],type=f[2],cls=missingFields.has(key)?' class="missing"':"";
     if(type==="details"){advOpen=true;return '<details class="adv" style="grid-column:1/-1"><summary>'+label+'</summary><div class="advgrid">';}
     if(type==="details-end"){advOpen=false;return '</div></details>';}
@@ -491,6 +495,7 @@ function renderWizard(){
   $$("#wizFields [data-wiz]").forEach(el=>el.addEventListener("change",()=>{
     const k=el.dataset.wiz;
     state[k]=el.type==="number"?(+el.value||0):el.value;
+    if(k==="throttle"){if(state.throttle==="dbc"){state.tbConnector="dbc";state.tacPedal="cable";}else{if(state.tbConnector==="dbc")state.tbConnector="unknown";if(state.tacPedal==="cable")state.tacPedal="truck";}}
     /* MAP part number optional; scalars follow sensor type */
     if(["bore","stroke","cyl"].includes(k)){state.ci=Math.round(Math.PI/4*state.bore*state.bore*state.stroke*state.cyl);$("#inCi").value=state.ci;}
     if(k==="fuel"&&state.fuel==="e85"&&state.ethanol<50)state.ethanol=75;
@@ -580,7 +585,7 @@ function baseTune(){
      ["Flex blend anchors","E0 14.68 · E50 11.84 · E78 10.25 · E85 9.85 · E100 9.00","14.68 - 0.0568xE%. Flex spark adder load-scaled, MBT-capped; cold-start follows blend."]]],
    ["Idle — it starts and it stays running",[
      ["Target idle",c.idle+" rpm warm","Cam-duration derived for a "+state.camDur+"-degree intake lobe; cold idle tapers down to this number."],
-     ["Base running airflow",brafPark+" g/s park/neutral · "+brafGear+" g/s in gear","Seed from displacement, cam, and "+state.throttle.toUpperCase()+" throttle; in-gear step 1.083. Trimmed by warm-idle log, accessories on and off."],
+     ["Base running airflow",brafPark+" g/s park/neutral · "+brafGear+" g/s in gear","Seed from displacement, cam, and "+(state.throttle==="dbc"?"cable throttle with IAC idle control":state.throttle.toUpperCase()+" throttle")+"; in-gear step 1.083. Trimmed by warm-idle log, accessories on and off."],
      ["Idle spark",idleSpark+" degrees, bounded correction","Airflow carries the idle; spark is the fast correction, never the crutch."],
      ["Cracker / follower","Follower decay set for clean return to "+c.idle+" rpm","No hang, no stall at the stop sign; clutch-in catch included on manual combinations."]]],
    ["Airflow model seeds",[
@@ -737,6 +742,8 @@ function restoreHash(){
   if(/12613412 \(example/.test(state.injId))state.injId="GM flex-fuel injectors";
   if(/F90000295 \(example/.test(state.pumpId))state.pumpId="Walbro 535 lph in-tank pump";
   if(!state.tacPedal)state.tacPedal="truck";
+  if(state.throttle==="dbc"){state.tbConnector="dbc";state.tacPedal="cable";}
+  else if(state.tbConnector==="dbc")state.tbConnector="unknown";
   if(p.get("bore")||p.get("stroke"))state.ci=Math.round(Math.PI/4*state.bore*state.bore*state.stroke*state.cyl);
   state.wiz=Math.max(0,Math.min(STEPS.length-1,state.wiz||0));
   $("#inHp").value=state.hp;$("#inFuel").value=state.fuel;$("#inBoost").value=state.boost;
@@ -755,7 +762,7 @@ function switchTab(tab,scroll=true){
 $$(".tabbar button").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
 $$("[data-goto]").forEach(b=>b.addEventListener("click",()=>{
   switchTab(b.dataset.goto);
-  if(b.dataset.ask){$("#deaconQ").value=b.dataset.ask;askDeacon(b.dataset.ask);}
+  if(b.dataset.ask){setAsk(true);$("#deaconQ").value=b.dataset.ask;askDeacon(b.dataset.ask);}
 }));
 
 /* ---- creed accordion ---- */
@@ -831,6 +838,9 @@ $$(".app").forEach(a=>a.addEventListener("click",()=>{
   $$(".app").forEach(x=>x.classList.remove("sel"));a.classList.add("sel");
   toast(a.dataset.app+" opens in the full release.");
 }));
+function setAsk(open){$("#askCard").classList.toggle("open",open);$("#askToggle").setAttribute("aria-expanded",open);try{localStorage.setItem("vs-deacon-ask-open",open?"1":"0");}catch(e){}}
+$("#askToggle").addEventListener("click",()=>setAsk(!$("#askCard").classList.contains("open")));
+try{if(localStorage.getItem("vs-deacon-ask-open")==="1")setAsk(true);}catch(e){}
 $("#deaconBtn").addEventListener("click",()=>askDeacon($("#deaconQ").value));
 $("#deaconQ").addEventListener("keydown",e=>{if(e.key==="Enter")askDeacon(e.target.value);});
 $$("[data-q]").forEach(c=>c.addEventListener("click",()=>{$("#deaconQ").value=c.dataset.q;askDeacon(c.dataset.q);}));
