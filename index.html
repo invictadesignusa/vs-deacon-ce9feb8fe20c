@@ -366,6 +366,31 @@ function gateItems(){
  if(state.fuel==="e85"&&state.flex!=="yes")g.push({field:"flex",step:4,label:"ethanol content sensor (or fixed-blend acceptance)",msg:"E85 without content sensor = fixed-blend calibration only."});
  return g;
 }
+function parseListingLink(text){
+ const raw=String(text||"").trim();
+ if(!/(https?:\/\/|www\.|amazon\.|ebay\.|a\.co\/)/i.test(raw))return null;
+ let host="",path=raw;
+ try{const u=new URL(/^https?:\/\//i.test(raw)?raw:"https://"+raw);host=u.hostname.toLowerCase();path=decodeURIComponent(u.pathname);}catch(e){}
+ const clean=s=>String(s||"").replace(/\+/g," ").replace(/[-_]+/g," ").replace(/\s+/g," ").trim();
+ const boreOf=s=>{const m=String(s).match(/\b(\d{2,3})\s*mm\b/i);return m?+m[1]:null;};
+ if(/amazon\./.test(host)||/amazon\./i.test(raw)){
+  const asin=(path.match(/\/(?:dp|gp\/product|gp\/aw\/d)\/([A-Z0-9]{10})\b/i)||raw.match(/[?&]asin=([A-Z0-9]{10})\b/i)||[])[1]||"";
+  const parts=path.split("/").filter(Boolean);
+  const dp=parts.findIndex(p=>/^(dp|product|d)$/i.test(p));
+  let slug=dp>0?parts[dp-1]:"";
+  if(/^(gp|aw|ref|dp)$/i.test(slug))slug="";
+  const title=clean(slug);
+  return{source:"Amazon",id:asin,title:title,bore:boreOf(title),display:title?title+" [parsed from Amazon link"+(asin?" · ASIN "+asin.toUpperCase():"")+"]":"Amazon"+(asin?" ASIN "+asin.toUpperCase():"")+" [parsed from link — no title in the URL slug; paste the listing title]"};
+ }
+ if(/ebay\./.test(host)||/ebay\./i.test(raw)){
+  const m=path.match(/\/itm\/(?:([^\/]+)\/)?(\d{9,})/i);
+  const item=m?m[2]:"";
+  const slug=m&&m[1]&&!/^\d+$/.test(m[1])?m[1]:"";
+  const title=clean(slug);
+  return{source:"eBay",id:item,title:title,bore:boreOf(title),display:title?title+" [parsed from eBay link"+(item?" · item "+item:"")+"]":"eBay"+(item?" item "+item:"")+" [parsed from link — no title in the URL slug; paste the listing title]"};
+ }
+ return null;
+}
 function inferTacFamily(text){
  const t=String(text||"").toLowerCase();if(!t.trim())return null;
  const yrs=[...t.matchAll(/\b(19|20)(\d{2})\b/g)].map(m=>+m[0]);
@@ -547,12 +572,13 @@ function renderWizard(){
     if(type==="details"){advOpen=true;return '<details class="adv" style="grid-column:1/-1"><summary>'+label+'</summary><div class="advgrid">';}
     if(type==="details-end"){advOpen=false;return '</div></details>';}
     if(type==="select")return '<div'+cls+'><label>'+label+'</label><select data-wiz="'+key+'">'+f[3].map(o=>'<option value="'+o[0]+'"'+(String(state[key])===o[0]?" selected":"")+'>'+o[1]+'</option>').join("")+'</select></div>';
-    if(type==="text")return '<div'+cls+'><label>'+label+'</label><input type="text" data-wiz="'+key+'" value="'+esc(state[key]||"")+'" placeholder="'+(key==="tbId"?"EVIL ENERGY 92mm Electronic Throttle Body":key==="injId"?"RHP 1000cc / FIC 540cc / GM flex-fuel":key==="tacListing"?"2003-2006 Silverado Sierra Tahoe Escalade Gas Pedal W/ TAC Module":"Optional")+'"></div>';
+    if(type==="text")return '<div'+cls+'><label>'+label+'</label><input type="text" data-wiz="'+key+'" value="'+esc(state[key]||"")+'" placeholder="'+(key==="tbId"?"EVIL ENERGY 92mm Electronic Throttle Body":key==="injId"?"RHP 1000cc / FIC 540cc / GM flex-fuel":key==="tacListing"?"2003-2006 Silverado Sierra Tahoe Escalade Gas Pedal W/ TAC Module":"Optional")+'">'+(["tbId","tacListing"].includes(key)?'<p class="small">Paste an Amazon/eBay link or the listing title. This page cannot fetch Amazon/eBay pages directly (browser/CORS/bot blocks), so the link slug is parsed locally on your phone; if the link carries no title slug, paste the title. Server-side link fetching is a future backend feature.</p>':"")+'</div>';
     return '<div'+cls+'><label>'+label+'</label><input type="number" data-wiz="'+key+'" value="'+state[key]+'" min="'+f[3]+'" max="'+f[4]+'" step="'+f[5]+'"></div>';
   }).join("")+(advOpen?"</div></details>":"")||'<p class="small" style="grid-column:1/-1">No new inputs at this entry. Deacon works from the combination already declared.</p>';
   $$("#wizFields [data-wiz]").forEach(el=>el.addEventListener("change",()=>{
     const k=el.dataset.wiz;
     state[k]=el.type==="number"?(+el.value||0):el.value;
+    if(["tbId","tacListing","injId","pumpId"].includes(k)){const parsed=parseListingLink(state[k]);if(parsed){state[k]=parsed.display;if(k==="tbId"&&parsed.bore>=75&&parsed.bore<=115)state.tb=parsed.bore;if(k==="tbId"&&parsed.source==="Amazon"&&parsed.id&&!state.tbClaimedOe)state.tbClaimedOe="ASIN "+parsed.id.toUpperCase();}}
     if(k==="tacListing"){const inf=inferTacFamily(state.tacListing);if(inf&&state.throttle!=="dbc")state.tacPedal=inf.family;}
     if(k==="throttle"){if(state.throttle==="dbc"){state.tbConnector="dbc";state.tacPedal="cable";}else{if(state.tbConnector==="dbc")state.tbConnector="unknown";if(state.tacPedal==="cable")state.tacPedal="truck";}}
     /* MAP part number optional; scalars follow sensor type */
