@@ -376,6 +376,9 @@ function inferTacFamily(text){
  const ask=why=>({family:"unknown",ask:true,why:why});
  const noTac=why=>({family:"incompatible",incompatible:true,why:why});
  if(/psi|conversion kit/.test(t))return{family:"psi",why:"listing names a PSI conversion kit"};
+ const swapKit=/(swap|bracket|harness|\bkit\b)/.test(t)&&/(dbw|drive\s*by\s*wire|pedal|\btac\b)/.test(t);
+ if(swapKit&&/(gen\s*-?\s*(4|iv)\b|58x)/.test(t))return noTac("swap-kit listing is Gen IV / 58x: pedal wires direct to the ECM, there is no TAC module, and it is NOT compatible with this P01/P59 wizard. Use a Gen III / 24x TAC + pedal set.");
+ if(swapKit&&/(gen\s*-?\s*(3|iii)\b|24x|\bls1\b|vortec)/.test(t))return{family:"unknown",swapKit:true,why:"swap-kit listing (Gen III / 24x DBW) infers a Gen III TAC system — the years in the title are chassis fitment, not donor pedal years, so they are ignored for donor inference. Pedal family is unspecified in the listing: is it truck or Corvette/2004-2005 CTS-V? Pick the family, or leave don't-know and the Deacon models the Gen III truck family, flagged verify before load"};
  if(/cts\s*-?\s*v|ctsv/.test(t)){
   if(lo===null)return ask("CTS-V pedal/TAC splits by year — 2004-2005 LS6 Gen III uses a TAC module, 2006+ has no external TAC. What year is it? The Deacon will not infer without the year.");
   if(hi<=2005&&lo>=2004)return{family:"corvette",why:"listing year/vehicle ("+span+" CTS-V LS6) infers Gen III Corvette/CTS-V TAC + pedal family — APP functionally equivalent to Corvette"};
@@ -411,7 +414,8 @@ function tacPedalLabel(){
  const base={truck:"stock Gen III truck TAC + pedal",corvette:"Gen III Corvette / 2004-2005 CTS-V TAC + pedal",psi:"PSI conversion kit TAC + pedal",cable:"cable — no TAC/pedal",incompatible:"⚠ Gen IV / E67-E38-E40 pedal — no TAC, NOT P01/P59 compatible",unknown:"don't know — Deacon models Gen III truck family, verify before load"}[state.tacPedal]||state.tacPedal;
  const inf=inferTacFamily(state.tacListing);
  const listing=state.tacListing?'"'+state.tacListing+'"':"";
- return [listing,base,inf?"inferred: "+inf.why:""].filter(Boolean).join(" · ");
+ const why=inf&&inf.swapKit&&(state.tacPedal==="truck"||state.tacPedal==="corvette")?"swap-kit listing (Gen III / 24x DBW) infers a Gen III TAC system — title years are chassis fitment, ignored for donor inference; pedal family as selected":(inf?inf.why:"");
+ return [listing,base,why?"inferred: "+why:""].filter(Boolean).join(" · ");
 }
 function gates(){return gateItems().map(x=>x.msg);}
 function goToGate(items){
