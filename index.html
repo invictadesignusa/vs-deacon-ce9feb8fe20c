@@ -107,7 +107,10 @@ footer{border-top:1px solid var(--line);padding:26px 16px 110px;text-align:cente
 footer .logo{color:var(--bone)}
 .honest{max-width:760px;margin:18px auto 0;text-align:left;border-left:3px solid var(--orange);padding-left:14px}
 .honest b{color:var(--bone)}
-.toast{position:fixed;left:50%;transform:translate(-50%,20px);bottom:64px;z-index:70;background:var(--bone);color:var(--asphalt);border-radius:8px;padding:10px 16px;font-weight:600;opacity:0;pointer-events:none;transition:.3s}
+.toast{position:fixed;left:50%;transform:translate(-50%,20px);bottom:64px;z-index:70;background:var(--bone);color:var(--asphalt);border-radius:8px;padding:10px 16px;font-weight:600;opacity:0;pointer-events:none;transition:.3s;max-width:min(92vw,520px);text-align:center}
+.wiz-fields .missing label{color:var(--orange)}
+.wiz-fields .missing input,.wiz-fields .missing select{outline:2px solid var(--orange);outline-offset:1px;border-color:var(--orange)!important}
+.alert .gate-link{display:block;width:100%;text-align:left;background:none;border:0;color:var(--bone);font:inherit;padding:4px 0;cursor:pointer;text-decoration:underline;text-decoration-color:var(--orange);text-underline-offset:3px}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 @media(max-width:900px){
  .tracks{display:block;padding-top:14px}
@@ -341,23 +344,37 @@ const state={hp:550,fuel:"gas",boost:0,ci:364,budget:9500,tab:"tuning",shopCat:"
  rockerType:"roller",rockerRatio:1.70,regulator:"vacuum",octane:91,ethanol:10,air:"none",
  weight:3800,gear:3.73,tireDia:28,thermostat:195,mapSensor:"1bar",
  elevation:1000,baro:98,boostCeiling:14,mapId:"GM 12614970",tbId:"GM 12580760",tacId:"GM 12590008",pedalId:"GM 15177923",
- injId:"",injRatedPsi:43.5,injData:"unknown",pumpId:"",pumpCount:1,pumpStaged:"no",feedLine:"-8AN",returnLine:"-6AN"};
+ injId:"GM 12613412 (example — edit to yours)",injRatedPsi:58,injData:"unknown",pumpId:"TI Automotive Walbro F90000295 (example — edit to yours)",pumpCount:1,pumpStaged:"no",feedLine:"-8AN",returnLine:"-6AN"};
 const money=n=>"$"+Math.round(n).toLocaleString("en-US");
 const MODEL="deacon-aggregate-cell-model-1.7.0-3bar-flex-dec23";
 const MAP_SCALARS={"1bar":{id:"GM 12614970",linear:94.43,offset:10.34,max:105},"2bar":{id:"GM 12580698",linear:200,offset:8,max:200},"3bar":{id:"GM 12592525",linear:312.5,offset:-11.25,max:300}};
 function stoichAt(eth){return +(14.68-0.0568*Math.max(0,Math.min(100,eth))).toFixed(2);}
 function flexSparkAdder(eth,entered,load){const term=e=>5*Math.pow(Math.max(0,Math.min(1,(e-10)/68)),0.8);const lt=Math.max(0,Math.min(1,((load||0.8)-0.32)/0.45));return +((term(eth)-term(entered))*(0.25+0.75*lt)).toFixed(2);}
 function ceilingKpa(){return Math.round(state.baro+state.boostCeiling*6.895);}
-function gates(){
+function gateItems(){
  const g=[],vague=x=>!x||String(x).trim().length<4||/^(a |an |some|stock|unknown|tbd)/i.test(String(x).trim());
- if(state.throttle==="dbw"){if(vague(state.tbId))g.push("Throttle body needs exact maker + part number/SKU — vague entries do not move on.");if(vague(state.tacId))g.push("TAC module needs exact part number.");if(vague(state.pedalId))g.push("Pedal needs exact part number.");}
- if(vague(state.mapId))g.push("MAP sensor needs exact part number; scalars follow the sensor, not the boost target.");
- if(vague(state.injId))g.push("Injectors need exact maker + product/part number. Characterization may be explicitly unknown; identity may not.");
- if(vague(state.pumpId))g.push("Fuel pump needs exact maker + part number.");
+ if(state.throttle==="dbw"){
+  if(vague(state.tbId))g.push({field:"tbId",step:2,label:"throttle body part number",msg:"Throttle body needs exact maker + part number/SKU — vague entries do not move on."});
+  if(vague(state.tacId))g.push({field:"tacId",step:2,label:"TAC module part number",msg:"TAC module needs exact part number."});
+  if(vague(state.pedalId))g.push({field:"pedalId",step:2,label:"pedal part number",msg:"Pedal needs exact part number."});
+ }
+ if(vague(state.injId))g.push({field:"injId",step:4,label:"injector maker + part number",msg:"Injectors need exact maker + product/part number. Characterization may be explicitly unknown; identity may not."});
+ if(vague(state.pumpId))g.push({field:"pumpId",step:4,label:"fuel pump maker + part number",msg:"Fuel pump needs exact maker + part number."});
+ if(vague(state.mapId))g.push({field:"mapId",step:4,label:"MAP sensor part number",msg:"MAP sensor needs exact part number; scalars follow the sensor, not the boost target."});
  const ms=MAP_SCALARS[state.mapSensor];
- if(state.boost>0&&ceilingKpa()>ms.max-5)g.push("Boost ceiling "+ceilingKpa()+" kPa exceeds "+state.mapSensor+" MAP range ("+ms.max+" kPa). 15 psi is refused on 2-bar; step to 3-bar GM 12592525 + custom OS.");
- if(state.fuel==="e85"&&state.flex!=="yes")g.push("E85 without content sensor = fixed-blend calibration only.");
+ if(state.boost>0&&ceilingKpa()>ms.max-5)g.push({field:"boostCeiling",step:4,label:"boost ceiling within MAP range",msg:"Boost ceiling "+ceilingKpa()+" kPa exceeds "+state.mapSensor+" MAP range ("+ms.max+" kPa). 15 psi is refused on 2-bar; step to 3-bar GM 12592525 + custom OS."});
+ if(state.fuel==="e85"&&state.flex!=="yes")g.push({field:"flex",step:4,label:"ethanol content sensor (or fixed-blend acceptance)",msg:"E85 without content sensor = fixed-blend calibration only."});
  return g;
+}
+function gates(){return gateItems().map(x=>x.msg);}
+function goToGate(items){
+ const first=items[0];if(!first)return;
+ state.wiz=first.step;render();renderWizard();
+ toast("Still needed: "+items.map(x=>x.label).join(", ")+". Taking you to the first one.",5200);
+ setTimeout(()=>{
+  const el=document.querySelector('[data-wiz="'+first.field+'"]');
+  if(el){el.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>{try{el.focus({preventScroll:true});}catch(e){el.focus();}},450);}
+ },60);
 }
 function fuelChecks(c){
  const rail=state.regulator==="vacuum"?+(state.pressure+state.boostCeiling).toFixed(1):state.pressure;
@@ -465,11 +482,12 @@ function renderWizard(){
   $("#wizCount").textContent="Step "+(state.wiz+1)+" of "+STEPS.length;
   $("#wizBar").style.width=((state.wiz+1)/STEPS.length*100)+"%";
   $("#wizTitle").textContent=st.title;
+  const missingFields=new Set(gateItems().map(x=>x.field));
   $("#wizFields").innerHTML=st.fields.map(f=>{
-    const key=f[0],label=f[1],type=f[2];
-    if(type==="select")return '<div><label>'+label+'</label><select data-wiz="'+key+'">'+f[3].map(o=>'<option value="'+o[0]+'"'+(String(state[key])===o[0]?" selected":"")+'>'+o[1]+'</option>').join("")+'</select></div>';
-    if(type==="text")return '<div><label>'+label+'</label><input type="text" data-wiz="'+key+'" value="'+esc(state[key]||"")+'" placeholder="Exact identifier required"></div>';
-    return '<div><label>'+label+'</label><input type="number" data-wiz="'+key+'" value="'+state[key]+'" min="'+f[3]+'" max="'+f[4]+'" step="'+f[5]+'"></div>';
+    const key=f[0],label=f[1],type=f[2],cls=missingFields.has(key)?' class="missing"':"";
+    if(type==="select")return '<div'+cls+'><label>'+label+'</label><select data-wiz="'+key+'">'+f[3].map(o=>'<option value="'+o[0]+'"'+(String(state[key])===o[0]?" selected":"")+'>'+o[1]+'</option>').join("")+'</select></div>';
+    if(type==="text")return '<div'+cls+'><label>'+label+'</label><input type="text" data-wiz="'+key+'" value="'+esc(state[key]||"")+'" placeholder="Exact identifier required"></div>';
+    return '<div'+cls+'><label>'+label+'</label><input type="number" data-wiz="'+key+'" value="'+state[key]+'" min="'+f[3]+'" max="'+f[4]+'" step="'+f[5]+'"></div>';
   }).join("")||'<p class="small" style="grid-column:1/-1">No new inputs at this entry. Deacon works from the combination already declared.</p>';
   $$("#wizFields [data-wiz]").forEach(el=>el.addEventListener("change",()=>{
     const k=el.dataset.wiz;
@@ -484,8 +502,9 @@ function renderWizard(){
     if(k==="boost")$("#inBoost").value=state.boost;
     render();renderWizard();
   }));
-  const gg=gates();
-  $("#wizDeacon").innerHTML=(gg.length?'<div class="alert"><b>Exact-identifier / hardware gates — progress blocked until pinned:</b><ul>'+gg.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul></div>':"")+'<div class="who">Deacon — '+st.title+'</div>'+stepGuidance(state.wiz);
+  const gi=gateItems();
+  $("#wizDeacon").innerHTML=(gi.length?'<div class="alert"><b>Still needed before the base tune can assemble — tap one to go to it:</b>'+gi.map((x,i)=>'<button type="button" class="gate-link" data-gate="'+i+'">→ '+esc(x.label)+' (step '+(x.step+1)+')</button>').join("")+'</div>':"")+'<div class="who">Deacon — '+st.title+'</div>'+stepGuidance(state.wiz);
+  $$("#wizDeacon [data-gate]").forEach(b=>b.addEventListener("click",()=>goToGate([gi[+b.dataset.gate]])));
   $("#baseTuneSheet").innerHTML=state.wiz===14?baseTuneHTML():"";
   if(state.wiz===14){const dj=$("#dlJson"),dt=$("#dlText");
     if(dj)dj.onclick=()=>downloadSheet("json");
@@ -739,7 +758,7 @@ $("#creedToggle").addEventListener("click",()=>{
 });
 
 /* ---- menu / share / toast ---- */
-function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2600);}
+let toastTimer;function toast(msg,ms){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),ms||2600);}
 $("#menuBtn").addEventListener("click",()=>{
   const open=$("#drawer").classList.toggle("open");
   $("#menuBtn").setAttribute("aria-expanded",open);
@@ -814,8 +833,8 @@ $("#deckTrack").addEventListener("scroll",e=>{
   $$(".story").forEach((s,i)=>{[...s.querySelectorAll(".progress i")].forEach((bar,j)=>bar.classList.toggle("on",j===idx));});
 },{passive:true});
 
-$("#assembleBtn").addEventListener("click",()=>{if(gates().length){state.wiz=4;render();renderWizard();toast("Pin every exact identifier first.");return;}state.wiz=14;render();renderWizard();$("#deaconWizard").scrollIntoView({behavior:"smooth",block:"start"});});
+$("#assembleBtn").addEventListener("click",()=>{const gi=gateItems();if(gi.length){goToGate(gi);return;}state.wiz=14;render();renderWizard();$("#deaconWizard").scrollIntoView({behavior:"smooth",block:"start"});});
 $("#wizBack").addEventListener("click",()=>{if(state.wiz>0){state.wiz--;render();renderWizard();$("#deaconWizard").scrollIntoView({behavior:"smooth",block:"start"});}});
-$("#wizNext").addEventListener("click",()=>{if(state.wiz>=2&&state.wiz<14&&gates().length){toast("Pin every exact identifier first — vague entries do not move on.");renderWizard();return;}state.wiz=state.wiz>=STEPS.length-1?0:state.wiz+1;render();renderWizard();$("#deaconWizard").scrollIntoView({behavior:"smooth",block:"start"});});
+$("#wizNext").addEventListener("click",()=>{const gi=gateItems();const here=gi.filter(x=>x.step===state.wiz);if(here.length){goToGate(gi);return;}if(state.wiz===13&&gi.length){goToGate(gi);return;}state.wiz=state.wiz>=STEPS.length-1?0:state.wiz+1;render();renderWizard();$("#deaconWizard").scrollIntoView({behavior:"smooth",block:"start"});});
 bindInputs();restoreHash();renderShop();render();renderWizard();askDeacon("injectors");
 </script></body></html>
