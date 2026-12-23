@@ -110,6 +110,7 @@ footer .logo{color:var(--bone)}
 .toast{position:fixed;left:50%;transform:translate(-50%,20px);bottom:64px;z-index:70;background:var(--bone);color:var(--asphalt);border-radius:8px;padding:10px 16px;font-weight:600;opacity:0;pointer-events:none;transition:.3s;max-width:min(92vw,520px);text-align:center}
 .wiz-fields .missing label{color:var(--orange)}
 .wiz-fields .missing input,.wiz-fields .missing select{outline:2px solid var(--orange);outline-offset:1px;border-color:var(--orange)!important}
+.shot{margin-top:8px}.shot label{display:inline-block;border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer;color:var(--bone);font-weight:600}.shot input[type=file]{display:none}.shot img{max-width:160px;max-height:160px;border:1px solid var(--line);border-radius:8px;display:block;margin-top:8px}.shot textarea{width:100%;min-height:64px;background:var(--asphalt);color:var(--bone);border:1px solid var(--orange);border-radius:8px;padding:8px;font:inherit}.shot .row{display:flex;gap:8px;margin-top:8px}.shot .row .btn{flex:1}
 .alert .gate-link{display:block;width:100%;text-align:left;background:none;border:0;color:var(--bone);font:inherit;padding:4px 0;cursor:pointer;text-decoration:underline;text-decoration-color:var(--orange);text-underline-offset:3px}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 @media(max-width:900px){
@@ -348,6 +349,7 @@ const state={hp:550,fuel:"gas",boost:0,ci:364,budget:9500,tab:"tuning",shopCat:"
  weight:3800,gear:3.73,tireDia:28,thermostat:195,mapSensor:"1bar",
  elevation:1000,baro:98,boostCeiling:14,mapId:"",tbId:"EVIL ENERGY 92mm Electronic Throttle Body",tbConnector:"unknown",tbClaimedOe:"",tbBlade:"gold",tacPedal:"truck",tacListing:"2003-2006 Silverado Sierra Tahoe Escalade Gas Pedal W/ TAC Module 03-06 OEM",tacId:"",pedalId:"",
  injId:"GM flex-fuel injectors",injSku:"",injRatedPsi:58,injData:"unknown",pumpId:"Walbro 535 lph in-tank pump",pumpSku:"",pumpCount:1,pumpStaged:"no",feedLine:"-8AN",returnLine:"-6AN"};
+const shotPending={};
 const money=n=>"$"+Math.round(n).toLocaleString("en-US");
 const MODEL="deacon-aggregate-cell-model-1.7.0-3bar-flex-dec23";
 const MAP_SCALARS={"1bar":{id:"GM 12614970",linear:94.43,offset:10.34,max:105},"2bar":{id:"GM 12580698",linear:200,offset:8,max:200},"3bar":{id:"GM 12592525",linear:312.5,offset:-11.25,max:300}};
@@ -361,10 +363,53 @@ function gateItems(){
  if(state.throttle!=="dbc"){const ti=inferTacFamily(state.tacListing);
   if(ti&&ti.incompatible)g.push({field:"tacListing",step:2,label:"P01/P59-compatible TAC + pedal",msg:"⚠ "+ti.why});
   else if(ti&&ti.ask)g.push({field:"tacListing",step:2,label:"pedal/TAC year",msg:ti.why});}
+ for(const f of Object.keys(shotPending)){if(shotPending[f]&&shotPending[f].text)g.push({field:f,step:f==="injId"||f==="pumpId"?4:2,label:"confirm screenshot parse",msg:"Screenshot text was read locally and is waiting for your confirmation — check/edit it, then tap Confirm. Nothing from a screenshot counts until you confirm it."});}
  const ms=MAP_SCALARS[state.mapSensor];
  if(state.boost>0&&ceilingKpa()>ms.max-5)g.push({field:"boostCeiling",step:4,label:"boost ceiling within MAP range",msg:"Boost ceiling "+ceilingKpa()+" kPa exceeds "+state.mapSensor+" MAP range ("+ms.max+" kPa). 15 psi is refused on 2-bar; step to 3-bar + custom OS."});
  if(state.fuel==="e85"&&state.flex!=="yes")g.push({field:"flex",step:4,label:"ethanol content sensor (or fixed-blend acceptance)",msg:"E85 without content sensor = fixed-blend calibration only."});
  return g;
+}
+let tessPromise=null;
+function loadTesseract(){
+ if(window.Tesseract)return Promise.resolve(window.Tesseract);
+ if(tessPromise)return tessPromise;
+ tessPromise=new Promise((resolve,reject)=>{
+  const sc=document.createElement("script");
+  sc.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+  sc.onload=()=>window.Tesseract?resolve(window.Tesseract):reject(new Error("OCR library loaded without Tesseract"));
+  sc.onerror=()=>reject(new Error("OCR library could not load (offline?)"));
+  document.head.appendChild(sc);
+ });
+ return tessPromise;
+}
+function cleanOcrText(text){
+ const lines=String(text||"").split(/\n+/).map(x=>x.replace(/\s+/g," ").trim()).filter(x=>x.length>2);
+ const useful=lines.filter(x=>/(ls|gm|chevrolet|silverado|sierra|tahoe|corvette|camaro|cts|throttle|tac|pedal|intake|manifold|injector|pump|walbro|cathedral|rectangle|single|dual|hi-ram|rpm|mm|cc|lb|lph|gen|vortec|haytalras|holley|evil|energy|fuel|rail)/i.test(x));
+ return (useful.length?useful:lines).join(" ").replace(/\s+/g," ").trim().slice(0,500);
+}
+async function handleScreenshot(field,file){
+ if(!file)return;
+ const url=URL.createObjectURL(file);
+ shotPending[field]={thumb:url,text:"",status:"Reading screenshot on this phone…"};
+ renderWizard();
+ try{
+  const T=await loadTesseract();
+  const res=await T.recognize(file,"eng",{logger:m=>{if(m.status==="recognizing text"&&shotPending[field]){shotPending[field].status="Reading screenshot on this phone… "+Math.round((m.progress||0)*100)+"%";const el=document.querySelector('[data-shot-status="'+field+'"]');if(el)el.textContent=shotPending[field].status;}}});
+  const text=cleanOcrText(res&&res.data?res.data.text:"");
+  if(!text)throw new Error("no readable text");
+  shotPending[field]={thumb:url,text:text,status:"Parsed from screenshot — check/edit, then Confirm. Nothing counts until you confirm."};
+ }catch(e){
+  shotPending[field]={thumb:url,text:"",status:"OCR could not read that screenshot ("+(e.message||e)+"). The thumbnail stays here — paste the listing title in the field above instead."};
+ }
+ renderWizard();
+ const ta=document.querySelector('[data-shot-text="'+field+'"]');if(ta)ta.focus();
+}
+function applyListingValue(k,value){
+ state[k]=value;
+ if(["tbId","tacListing","injId","pumpId","intakeListing"].includes(k)){const parsed=parseListingLink(state[k]);if(parsed){state[k]=parsed.title?parsed.display:(String(state[k]).replace(/\s*https?:\/\/\S+/g,"").trim().length>12?state[k]:parsed.display);if(k==="tbId"&&parsed.bore>=75&&parsed.bore<=115)state.tb=parsed.bore;if(k==="tbId"&&parsed.source==="Amazon"&&parsed.id&&!state.tbClaimedOe)state.tbClaimedOe="ASIN "+parsed.id.toUpperCase();}}
+ if(k==="tbId"){const m=String(state[k]).match(/(\d{2,3})\s*mm/i);if(m&&+m[1]>=75&&+m[1]<=115)state.tb=+m[1];}
+ if(k==="tacListing"){const inf=inferTacFamily(state.tacListing);if(inf&&state.throttle!=="dbc")state.tacPedal=inf.family;}
+ if(k==="intakeListing"){const pi=parseIntakeListing(state.intakeListing);if(pi.known){if(pi.arch!=="unknown")state.intake=pi.arch;if(pi.port!=="unknown")state.intakePort=pi.port;if(pi.rails!=="unknown")state.intakeRails=pi.rails;if(pi.flange)state.intakeFlange=pi.flange;if(pi.rpmLo){state.intakeRpmLo=pi.rpmLo;state.intakeRpmHi=pi.rpmHi;}}}
 }
 function parseListingLink(text){
  const raw=String(text||"").trim();
@@ -614,6 +659,17 @@ function stepGuidance(i){
    default:return "<p>The combination is finished when it starts cold and hot without throttle, idles at "+c.idle+" rpm in gear with accessories loaded, cruises with trims inside ±4%, enters enrichment cleanly, holds lambda "+c.lambda.toFixed(2)+" and knock-free timing to "+c.shift+" rpm, shifts without hunt or flare, and returns to idle without a stall. Sound, shift firmness, and throttle feel are set to the goal profile declared at the target step. Anything short of that list is another bounded revision, not a shrug.</p>"+entryLine("final check-in — cold/hot start, idle, cruise, PE, wide-open, decel, shift quality, sound profile.")+"<p><b>Standing order:</b> log it again after any parts, fuel, or altitude change. The calibration is correct for the combination it was proven on.</p>";
   }
 }
+function shotHTML(key){
+ if(!["tbId","tacListing","intakeListing","injId","pumpId"].includes(key))return "";
+ const pend=shotPending[key];
+ let h='<div class="shot"><label>📷 Add product screenshot<input type="file" accept="image/*" data-shot="'+key+'"></label><p class="small">Screenshot or link or title — all three work. The image stays on your phone; OCR runs locally in this page, nothing is uploaded.</p>';
+ if(pend){
+  h+='<img alt="Product screenshot thumbnail" src="'+pend.thumb+'"><p class="small" data-shot-status="'+key+'">'+esc(pend.status)+'</p>';
+  if(pend.text)h+='<textarea data-shot-text="'+key+'" aria-label="Screenshot text — confirm or edit">'+esc(pend.text)+'</textarea><div class="row"><button type="button" class="btn" data-shot-confirm="'+key+'">Confirm — use this</button><button type="button" class="btn ghost" data-shot-discard="'+key+'">Discard</button></div>';
+  else h+='<div class="row"><button type="button" class="btn ghost" data-shot-discard="'+key+'">Discard screenshot</button></div>';
+ }
+ return h+'</div>';
+}
 function renderWizard(){
   const st=STEPS[state.wiz];
   $("#wizPhase").textContent=PHASES[st.phase];
@@ -629,15 +685,13 @@ function renderWizard(){
     if(type==="details"){advOpen=true;return '<details class="adv" style="grid-column:1/-1"><summary>'+label+'</summary><div class="advgrid">';}
     if(type==="details-end"){advOpen=false;return '</div></details>';}
     if(type==="select")return '<div'+cls+'><label>'+label+'</label><select data-wiz="'+key+'">'+f[3].map(o=>'<option value="'+o[0]+'"'+(String(state[key])===o[0]?" selected":"")+'>'+o[1]+'</option>').join("")+'</select></div>';
-    if(type==="text")return '<div'+cls+'><label>'+label+'</label><input type="text" data-wiz="'+key+'" value="'+esc(state[key]||"")+'" placeholder="'+(key==="tbId"?"EVIL ENERGY 92mm Electronic Throttle Body":key==="injId"?"RHP 1000cc / FIC 540cc / GM flex-fuel":key==="tacListing"?"2003-2006 Silverado Sierra Tahoe Escalade Gas Pedal W/ TAC Module":key==="intakeListing"?"Haytalras 28095 LS Cathedral Single Plane … 3,500-8,500 RPM":key==="intakeFlange"?"4-bolt elbow, bore unknown":"Optional")+'">'+(["tbId","tacListing","intakeListing"].includes(key)?'<p class="small">Paste an Amazon/eBay link or the listing title. This page cannot fetch Amazon/eBay pages directly (browser/CORS/bot blocks), so the link slug is parsed locally on your phone; if the link carries no title slug, paste the title. Server-side link fetching is a future backend feature.</p>':"")+(key==="intakeListing"?'<p class="small">'+esc(parseIntakeListing(state.intakeListing).why)+'. Photo example (Haytalras): polished single-plane, forward-facing elbow, 4-bolt throttle flange with bore unstated, black fuel rails with brackets and injector bosses — elbow/flange inferred from the photo example and labeled, flange bore unknown and optional. 4.0 stars, 2 ratings on the listing. Second example: Haytalras 300-122 Hi-Ram kit — 300-122 is the Holley Hi-Ram cathedral part number used by the clone, recorded as maker Haytalras + claimed 300-122, not genuine Holley; photo shows Hi-Ram clone with rails and an included 92mm throttle body, type unstated.</p>'+(parseIntakeListing(state.intakeListing).tbIncluded?'<button type="button" class="btn ghost" id="fillIntakeTb">Use included '+parseIntakeListing(state.intakeListing).tbMm+'mm kit throttle body as throttle entry</button><p class="small">Included throttle type is unstated in the listing — after filling, pick drive-by-wire or cable below; the Deacon asks, it does not assume.</p>':""):"")+'</div>';
+    if(type==="text")return '<div'+cls+'><label>'+label+'</label><input type="text" data-wiz="'+key+'" value="'+esc(state[key]||"")+'" placeholder="'+(key==="tbId"?"EVIL ENERGY 92mm Electronic Throttle Body":key==="injId"?"RHP 1000cc / FIC 540cc / GM flex-fuel":key==="tacListing"?"2003-2006 Silverado Sierra Tahoe Escalade Gas Pedal W/ TAC Module":key==="intakeListing"?"Haytalras 28095 LS Cathedral Single Plane … 3,500-8,500 RPM":key==="intakeFlange"?"4-bolt elbow, bore unknown":"Optional")+'">'+(["tbId","tacListing","intakeListing"].includes(key)?'<p class="small">Paste an Amazon/eBay link or the listing title. This page cannot fetch Amazon/eBay pages directly (browser/CORS/bot blocks), so the link slug is parsed locally on your phone; if the link carries no title slug, paste the title. Server-side link fetching is a future backend feature.</p>':"")+(key==="intakeListing"?'<p class="small">'+esc(parseIntakeListing(state.intakeListing).why)+'. Photo example (Haytalras): polished single-plane, forward-facing elbow, 4-bolt throttle flange with bore unstated, black fuel rails with brackets and injector bosses — elbow/flange inferred from the photo example and labeled, flange bore unknown and optional. 4.0 stars, 2 ratings on the listing. Second example: Haytalras 300-122 Hi-Ram kit — 300-122 is the Holley Hi-Ram cathedral part number used by the clone, recorded as maker Haytalras + claimed 300-122, not genuine Holley; photo shows Hi-Ram clone with rails and an included 92mm throttle body, type unstated.</p>'+(parseIntakeListing(state.intakeListing).tbIncluded?'<button type="button" class="btn ghost" id="fillIntakeTb">Use included '+parseIntakeListing(state.intakeListing).tbMm+'mm kit throttle body as throttle entry</button><p class="small">Included throttle type is unstated in the listing — after filling, pick drive-by-wire or cable below; the Deacon asks, it does not assume.</p>':""):"")+shotHTML(key)+'</div>';
     return '<div'+cls+'><label>'+label+'</label><input type="number" data-wiz="'+key+'" value="'+state[key]+'" min="'+f[3]+'" max="'+f[4]+'" step="'+f[5]+'"></div>';
   }).join("")+(advOpen?"</div></details>":"")||'<p class="small" style="grid-column:1/-1">No new inputs at this entry. Deacon works from the combination already declared.</p>';
   $$("#wizFields [data-wiz]").forEach(el=>el.addEventListener("change",()=>{
     const k=el.dataset.wiz;
     state[k]=el.type==="number"?(+el.value||0):el.value;
-    if(["tbId","tacListing","injId","pumpId","intakeListing"].includes(k)){const parsed=parseListingLink(state[k]);if(parsed){state[k]=parsed.title?parsed.display:(String(state[k]).replace(/\s*https?:\/\/\S+/g,"").trim().length>12?state[k]:parsed.display);if(k==="tbId"&&parsed.bore>=75&&parsed.bore<=115)state.tb=parsed.bore;if(k==="tbId"&&parsed.source==="Amazon"&&parsed.id&&!state.tbClaimedOe)state.tbClaimedOe="ASIN "+parsed.id.toUpperCase();}}
-    if(k==="tacListing"){const inf=inferTacFamily(state.tacListing);if(inf&&state.throttle!=="dbc")state.tacPedal=inf.family;}
-    if(k==="intakeListing"){const pi=parseIntakeListing(state.intakeListing);if(pi.known){if(pi.arch!=="unknown")state.intake=pi.arch;if(pi.port!=="unknown")state.intakePort=pi.port;if(pi.rails!=="unknown")state.intakeRails=pi.rails;if(pi.flange)state.intakeFlange=pi.flange;if(pi.rpmLo){state.intakeRpmLo=pi.rpmLo;state.intakeRpmHi=pi.rpmHi;}}}
+    applyListingValue(k,state[k]);
     if(k==="throttle"){if(state.throttle==="dbc"){state.tbConnector="dbc";state.tacPedal="cable";}else{if(state.tbConnector==="dbc")state.tbConnector="unknown";if(state.tacPedal==="cable")state.tacPedal="truck";}}
     /* MAP part number optional; scalars follow sensor type */
     if(["bore","stroke","cyl"].includes(k)){state.ci=Math.round(Math.PI/4*state.bore*state.bore*state.stroke*state.cyl);$("#inCi").value=state.ci;}
@@ -650,6 +704,9 @@ function renderWizard(){
     render();renderWizard();
   }));
   const fitb=$("#fillIntakeTb");if(fitb)fitb.onclick=()=>{const pi=parseIntakeListing(state.intakeListing);state.tbId=(pi.brand||"Intake kit")+" "+(pi.product||"")+" kit "+pi.tbMm+"mm throttle body (included with intake, type unstated)";state.tb=pi.tbMm;toast("Throttle entry set from the intake kit — now pick drive-by-wire or cable; type was unstated.",5200);render();renderWizard();setTimeout(()=>{const el=document.querySelector('[data-wiz="throttle"]');if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.focus();}},60);};
+  $$("#wizFields [data-shot]").forEach(el=>el.addEventListener("change",()=>handleScreenshot(el.dataset.shot,el.files&&el.files[0])));
+  $$("#wizFields [data-shot-confirm]").forEach(b=>b.onclick=()=>{const f=b.dataset.shotConfirm;const ta=document.querySelector('[data-shot-text="'+f+'"]');const v=ta?ta.value.trim():"";if(v){applyListingValue(f,v+" [parsed from screenshot — confirmed by user]");delete shotPending[f];toast("Screenshot parse confirmed and applied.",3600);}render();renderWizard();});
+  $$("#wizFields [data-shot-discard]").forEach(b=>b.onclick=()=>{delete shotPending[b.dataset.shotDiscard];renderWizard();});
   const gi=gateItems();
   $("#wizDeacon").innerHTML=(gi.length?'<div class="alert"><b>Still needed before the base tune can assemble — tap one to go to it:</b>'+gi.map((x,i)=>'<button type="button" class="gate-link" data-gate="'+i+'">→ '+esc(x.label)+' (step '+(x.step+1)+')</button>').join("")+'</div>':"")+'<div class="who">Deacon — '+st.title+'</div>'+stepGuidance(state.wiz);
   $$("#wizDeacon [data-gate]").forEach(b=>b.addEventListener("click",()=>goToGate([gi[+b.dataset.gate]])));
