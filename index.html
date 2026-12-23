@@ -101,7 +101,7 @@ svg.curve{width:100%;height:110px}.curve path{fill:none;stroke:var(--orange);str
 .sheet .dl{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}.sheet .dl .btn{flex:1;min-width:150px}
 @media(max-width:560px){.sheet td{display:block;width:100%!important;border-top:0;padding:3px 6px}.sheet tr{display:block;border-top:1px solid var(--line);padding:7px 0}}
 @media(max-width:480px){.wiz-fields{grid-template-columns:1fr 1fr;gap:10px}}
-.garage{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:55;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:9px 18px;font-family:"JetBrains Mono";font-size:13px;white-space:nowrap;box-shadow:0 8px 28px rgba(0,0,0,.55)}
+.garage{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:55;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-family:"JetBrains Mono";font-size:12.5px;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis;box-shadow:0 8px 28px rgba(0,0,0,.55);pointer-events:none}
 .garage b{color:var(--orange)}
 footer{border-top:1px solid var(--line);padding:26px 16px 110px;text-align:center;color:var(--grey)}
 footer .logo{color:var(--bone)}
@@ -329,7 +329,7 @@ footer .logo{color:var(--bone)}
  <p class="small" style="margin-top:18px">Interactive prototype. Nothing here is published or for sale yet.</p>
 </footer>
 
-<div class="garage" id="garagePill">Est. <b id="gHp">550 hp</b> · Remaining budget <b id="gBudget">$9,500</b></div>
+<div class="garage" id="garagePill">Est. <b id="gHp">550 hp</b> · <b id="gStep">Step 1 of 18</b></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -713,7 +713,7 @@ function render(){
   const turbo=state.boost>0?(" · VS//Turbo: "+state.boost+" psi on "+state.ci+" ci ≈ "+Math.round(state.ci*state.boost*0.055)+" lb/min airflow"):"";
   $("#quickOut").innerHTML="VS//Injector: <b>"+inj.size+" lb/hr</b> @ "+inj.duty+"% duty · VS//MAF: <b>"+maf+" lb/min</b> peak airflow · Pump: <b>"+pump.pump+"</b>"+turbo;
   $("#gHp").textContent=state.hp+" hp";
-  $("#gBudget").textContent=money(state.budget);
+  $("#gStep").textContent="Step "+(state.wiz+1)+" of "+STEPS.length+(state.wiz>=14?" · confidence "+computed().confidence.toFixed(2):"");
   const keep=["tab","hp","fuel","boost","ci","budget","wiz","use","pcm","os","throttle","trans","compression","camDur","camLift","lsa","heads","intake","exhaust","tb","egr","evap","cats","rearO2","filter","injLb","pressure","flex","idleGoal","bore","stroke","cyl","headFlow","ieRatio","camDurExh","camLiftExh","rockerType","rockerRatio","regulator","octane","ethanol","air","weight","gear","tireDia","thermostat","mapSensor","elevation","baro","boostCeiling","mapId","tbId","tbConnector","tbClaimedOe","tbBlade","tacId","pedalId","injId","injRatedPsi","injData","pumpId","pumpCount","pumpStaged","feedLine","returnLine"];
   const hash="#"+keep.map(k=>k+"="+encodeURIComponent(state[k])).join("&");
   history.replaceState(null,"",hash);
