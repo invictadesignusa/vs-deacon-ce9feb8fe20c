@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>VICAR SPEEDSHOP// — Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Fira+Sans+Condensed:wght@800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--asphalt:#0A0A0C;--panel:#131316;--bone:#F4F1EC;--grey:#A8A29A;--line:#2A2A31;--orange:#F6841F}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--asphalt);color:var(--bone);font-family:Barlow,sans-serif;font-size:16px;line-height:1.45}
+h1,h2,h3,.disp{font-family:"Fira Sans Condensed",sans-serif;font-weight:800;text-transform:uppercase;letter-spacing:.02em;margin:0;line-height:1.05}
+.mono{font-family:"JetBrains Mono",monospace}.slash{color:var(--orange)}a{color:var(--bone)}
+button{font:inherit;cursor:pointer}input,select{font:inherit;background:var(--asphalt);color:var(--bone);border:1px solid var(--line);border-radius:8px;padding:10px 12px;width:100%}
+label{font-size:13px;color:var(--grey);display:block;margin:0 0 4px}
+.topbar{position:sticky;top:0;z-index:60;height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:var(--asphalt);border-bottom:1px solid var(--line)}
+.logo{font-family:"Fira Sans Condensed";font-weight:800;font-size:21px;letter-spacing:.03em;white-space:nowrap}
+.top-actions{display:flex;gap:8px;align-items:center}
+.icon-btn{background:var(--panel);color:var(--bone);border:1px solid var(--line);border-radius:8px;height:34px;padding:0 12px;font-weight:600}
+.icon-btn:active{border-color:var(--orange)}
+.drawer{position:fixed;top:48px;right:0;z-index:59;width:min(320px,88vw);background:var(--panel);border-left:1px solid var(--line);border-bottom:1px solid var(--line);padding:18px;transform:translateX(105%);transition:transform .3s ease}
+.drawer.open{transform:none}.drawer a{display:block;padding:12px 2px;border-bottom:1px solid var(--line);text-decoration:none;font-weight:600}
+.drawer p{color:var(--grey);font-size:14px}
+.wrap{max-width:1280px;margin:0 auto;padding:0 16px}
+/* story deck */
+.deck{margin:14px auto 0;max-width:1280px;padding:0 16px}
+.deck-track{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.deck-track::-webkit-scrollbar{display:none}
+.story{scroll-snap-align:start;flex:0 0 min(560px,92%);height:28vh;min-height:210px;max-height:300px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;position:relative;overflow:hidden;display:flex;flex-direction:column}
+.progress{display:flex;gap:5px;margin-bottom:14px}.progress i{flex:1;height:3px;background:var(--line);border-radius:2px;overflow:hidden;position:relative}
+.progress i.on::after{content:"";position:absolute;inset:0;background:var(--orange);transform-origin:left;animation:fill 6s linear forwards}
+@keyframes fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.story h2{font-size:30px;max-width:15ch}.story p{color:var(--grey);margin:8px 0 0;max-width:46ch}
+.pill{align-self:flex-start;margin-top:auto;background:var(--orange);color:var(--asphalt);border:0;border-radius:999px;padding:10px 18px;font-weight:700}
+.eyebrow{font-family:"JetBrains Mono";font-size:11px;letter-spacing:.18em;color:var(--orange);text-transform:uppercase;margin-bottom:8px}
+.demo{flex:1;display:grid;grid-template-columns:1fr 1.4fr;gap:16px;align-items:center;min-height:0}
+.demo label{margin-top:10px}.demo input[type=range]{padding:0;accent-color:var(--orange)}
+.demo .val{font-family:"JetBrains Mono";color:var(--orange);font-weight:700}
+svg.curve{width:100%;height:110px}.curve path{fill:none;stroke:var(--orange);stroke-width:3;stroke-linecap:round}
+.curve .grid{stroke:var(--line);stroke-width:1}.curve text{fill:var(--grey);font-family:"JetBrains Mono";font-size:10px}
+/* creed band */
+.creed{margin:22px 0 0;background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.creed-in{max-width:1280px;margin:0 auto;padding:44px 16px}
+.creed h2{font-size:clamp(30px,4vw,46px);margin:6px 0 14px}
+.creed p{margin:0 0 14px;font-size:17px;max-width:62ch}
+.creed .lead{font-size:19px}
+.creed .close{font-size:19px;margin-top:20px}
+.creed .religion{font-family:"Fira Sans Condensed";font-weight:800;text-transform:uppercase;font-size:clamp(28px,3.4vw,40px);margin:0}
+.creed-toggle{display:none;width:100%;background:none;border:0;border-left:3px solid var(--orange);color:var(--bone);text-align:left;padding:12px 14px;font-family:"JetBrains Mono";letter-spacing:.14em;font-size:13px;text-transform:uppercase}
+@media(min-width:761px){.creed-grid{display:grid;grid-template-columns:1fr 1fr;gap:48px}.creed-more{display:block!important}}
+@media(max-width:760px){
+ .creed-in{padding:30px 16px}.creed-toggle{display:block}
+ .creed-more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s ease}
+ .creed-more>div{overflow:hidden}.creed.open .creed-more{grid-template-rows:1fr}
+ .creed-toggle .ind{color:var(--orange);float:right;transition:transform .3s}
+ .creed.open .creed-toggle .ind{transform:rotate(45deg)}
+}
+/* tracks */
+.tabbar{display:none}
+.tracks{max-width:1280px;margin:0 auto;padding:26px 16px 90px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:start}
+.track{min-width:0}.track>h2{font-size:32px}.track .sub{color:var(--grey);margin:6px 0 16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.card h3{font-size:21px;margin-bottom:6px}.card p{color:var(--grey);margin:0 0 10px}
+.bento{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.app{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:left;color:var(--bone)}
+.app img{width:56px;height:56px;border-radius:12px;display:block;margin-bottom:10px}
+.app b{font-family:"Fira Sans Condensed";font-size:20px;text-transform:uppercase;letter-spacing:.02em}
+.app span{display:block;color:var(--grey);font-size:13.5px;margin-top:2px}
+.app:active,.app.sel{border-color:var(--orange)}
+.ask{display:flex;gap:8px}.ask input{flex:1}
+.btn{background:var(--orange);color:var(--asphalt);border:0;border-radius:8px;padding:10px 16px;font-weight:700}
+.btn.ghost{background:none;color:var(--bone);border:1px solid var(--line)}
+.btn.block{width:100%}
+.deacon{border-left:3px solid var(--orange);padding:4px 0 4px 14px;margin-top:14px}
+.deacon .who{font-family:"JetBrains Mono";font-size:11px;letter-spacing:.18em;color:var(--orange);text-transform:uppercase}
+.deacon p{color:var(--bone);margin:6px 0}
+.small{font-size:12.5px;color:var(--grey)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{background:var(--asphalt);color:var(--grey);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-weight:600;font-size:14px}
+.chip.on{color:var(--asphalt);background:var(--orange);border-color:var(--orange)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.out{font-family:"JetBrains Mono";font-size:15px;margin-top:12px}.out b{color:var(--orange)}
+.alert{border:1px solid var(--line);border-left:3px solid var(--orange);border-radius:8px;padding:10px 12px;margin:10px 0;color:var(--bone);background:var(--asphalt)}
+.alert p{margin:0;color:var(--grey)}
+.step{display:none}.step.on{display:block}
+.wiz-progress{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin:10px 0 14px}
+.wiz-progress i{display:block;height:100%;background:var(--orange);transition:width .35s ease}
+.wiz-meta{font-family:"JetBrains Mono";font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--grey);display:flex;justify-content:space-between;gap:10px}
+.wiz-meta b{color:var(--orange)}
+.wiz-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.wiz-nav{display:flex;gap:8px;margin-top:16px}.wiz-nav .btn{flex:1}.wiz-nav .btn:disabled{opacity:.35;cursor:default}
+.deacon .entry{font-family:"JetBrains Mono";font-size:12.5px;color:var(--grey);border:1px solid var(--line);border-radius:8px;padding:9px 11px;margin:10px 0;background:var(--asphalt)}
+.deacon .entry b{color:var(--orange)}
+.sheet{margin-top:16px;border:1px solid var(--line);border-radius:10px;background:var(--asphalt);padding:14px}
+.sheet h4{font-family:"Fira Sans Condensed";font-weight:800;text-transform:uppercase;font-size:19px;margin:18px 0 8px;color:var(--bone)}
+.sheet h4:first-child{margin-top:2px}
+.sheet table{width:100%;border-collapse:collapse;font-size:13.5px}
+.sheet td{border-top:1px solid var(--line);padding:7px 6px;vertical-align:top;color:var(--grey)}
+.sheet td:first-child{color:var(--bone);font-weight:600;width:34%}
+.sheet td:nth-child(2){font-family:"JetBrains Mono";color:var(--orange);width:30%;word-break:break-word}
+.sheet ul{margin:6px 0;padding-left:20px;color:var(--grey)} .sheet li{margin:4px 0}
+.sheet .dl{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}.sheet .dl .btn{flex:1;min-width:150px}
+@media(max-width:560px){.sheet td{display:block;width:100%!important;border-top:0;padding:3px 6px}.sheet tr{display:block;border-top:1px solid var(--line);padding:7px 0}}
+@media(max-width:480px){.wiz-fields{grid-template-columns:1fr 1fr;gap:10px}}
+.garage{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:55;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:9px 18px;font-family:"JetBrains Mono";font-size:13px;white-space:nowrap;box-shadow:0 8px 28px rgba(0,0,0,.55)}
+.garage b{color:var(--orange)}
+footer{border-top:1px solid var(--line);padding:26px 16px 110px;text-align:center;color:var(--grey)}
+footer .logo{color:var(--bone)}
+.honest{max-width:760px;margin:18px auto 0;text-align:left;border-left:3px solid var(--orange);padding-left:14px}
+.honest b{color:var(--bone)}
+.toast{position:fixed;left:50%;transform:translate(-50%,20px);bottom:64px;z-index:70;background:var(--bone);color:var(--asphalt);border-radius:8px;padding:10px 16px;font-weight:600;opacity:0;pointer-events:none;transition:.3s}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:900px){
+ .tracks{display:block;padding-top:14px}
+ .track{display:none}.track.on{display:block}
+ .tabbar{display:flex;position:sticky;top:48px;z-index:50;background:var(--asphalt);border-bottom:1px solid var(--line);padding:10px 16px;gap:8px}
+ .tabbar button{flex:1;background:var(--panel);color:var(--grey);border:1px solid var(--line);border-radius:8px;padding:11px 4px;font-family:"Fira Sans Condensed";font-weight:800;font-size:18px;text-transform:uppercase;letter-spacing:.02em}
+ .tabbar button.on{color:var(--asphalt);background:var(--orange);border-color:var(--orange)}
+ .garage{display:block}
+ .story{flex-basis:92%}
+ .demo{grid-template-columns:1fr 1.2fr}
+}
+</style></head><body>
+
+<header class="topbar">
+ <div class="logo">VICAR SPEEDSHOP<span class="slash">//</span></div>
+ <div class="top-actions">
+  <button class="icon-btn" id="shareBtn" aria-label="Share">Share</button>
+  <button class="icon-btn" id="menuBtn" aria-label="Menu" aria-expanded="false">☰</button>
+ </div>
+</header>
+<nav class="drawer" id="drawer" aria-label="Menu">
+ <a href="#" data-menu="garage">My Garage</a>
+ <a href="#" data-menu="deacon">Deacon History</a>
+ <a href="#creed" data-menu="about">About / Manifesto</a>
+ <a href="#" data-menu="account">Account</a>
+ <p id="drawerNote">Prototype shell. Saved builds, Deacon history, and account arrive with the full release.</p>
+</nav>
+
+<!-- Story deck. Card 1 is an animated simulation of the 6-second slider recording; no external video. -->
+<section class="deck" aria-label="Highlights">
+ <div class="deck-track" id="deckTrack">
+  <article class="story">
+   <div class="progress"><i class="on"></i><i></i><i></i></div>
+   <div class="demo">
+    <div>
+     <div class="eyebrow">VS//Cam → VS//Dyno</div>
+     <label>Intake duration <span class="val" id="demoDurVal">224°</span></label>
+     <input type="range" id="demoDur" min="200" max="248" value="224" aria-label="Intake duration demo">
+     <label>Peak torque <span class="val" id="demoTqVal">441 lb-ft</span></label>
+    </div>
+    <svg class="curve" viewBox="0 0 300 110" aria-hidden="true">
+     <line class="grid" x1="0" y1="28" x2="300" y2="28"/><line class="grid" x1="0" y1="58" x2="300" y2="58"/><line class="grid" x1="0" y1="88" x2="300" y2="88"/>
+     <path id="demoCurve" d="M5,92 C70,60 130,34 185,30 C235,27 275,40 295,58"/>
+     <text x="6" y="106">2,500</text><text x="250" y="106">6,500 rpm</text>
+    </svg>
+   </div>
+   <button class="pill" data-goto="tuning">Try VS//Dyno →</button>
+  </article>
+  <article class="story">
+   <div class="progress"><i></i><i class="on"></i><i></i></div>
+   <div class="eyebrow">Deacon AI</div>
+   <h2>Buried in injector data?</h2>
+   <p>Ask Deacon AI to translate dead-time tables into plain shop talk.</p>
+   <button class="pill" data-goto="tuning" data-ask="injector dead time">Ask Deacon →</button>
+  </article>
+  <article class="story">
+   <div class="progress"><i></i><i></i><i class="on"></i></div>
+   <div class="eyebrow">Marketplace Radar</div>
+   <h2>Below-market rollers, flagged daily.</h2>
+   <p>Hot Rod Deals sweeps Marketplace every morning and flags the cars priced under their comparables.</p>
+   <button class="pill" data-goto="builder">Open VS//Builder →</button>
+  </article>
+ </div>
+</section>
+
+<!-- Canonical creed band: Hero Lead + accordion on mobile, two-column editorial on desktop. -->
+<section class="creed" id="creed">
+ <div class="creed-in"><div class="creed-grid">
+  <div>
+   <div class="eyebrow">VICAR SPEEDSHOP<span class="slash">//</span></div>
+   <h2>The Religion of Speed</h2>
+   <p class="lead">We are purveyors of horsepower. Agnostic to brand. United by the exhilaration of acceleration.</p>
+   <button class="creed-toggle" id="creedToggle" aria-expanded="false" aria-controls="creedMore"><span id="creedToggleLabel">Read Full Manifesto</span><span class="ind">+</span></button>
+  </div>
+  <div class="creed-more" id="creedMore"><div>
+   <p>We believe the pursuit of performance is best shared. That knowledge should be passed along freely, ingenuity should be celebrated, and a fellow hot rodder’s success is a victory for us all.</p>
+   <p>We are a brotherhood and sisterhood bound by a common obsession. We lend our tools, share our experience, own our mistakes, and help one another go faster. We believe in the collective good of the hot-rodding community, and we refuse to let greed get in the way.</p>
+   <p>Because horsepower is measured on a dyno. Character is measured by what you’re willing to do for the person in the next garage.</p>
+   <p class="close">At Vicar Speedshop//, speed is more than a passion.</p>
+   <p class="religion">It’s a religion.</p>
+  </div></div>
+ </div></div>
+</section>
+
+<nav class="tabbar" aria-label="Tracks">
+ <button data-tab="tuning" class="on">VS//Tuning</button>
+ <button data-tab="builder">VS//Builder</button>
+ <button data-tab="shop">VS//Shop</button>
+</nav>
+
+<main class="tracks" id="tracks">
+ <!-- TUNING -->
+ <section class="track on" id="track-tuning">
+  <h2>VS<span class="slash">//</span>Tuning</h2>
+  <p class="sub">Deacon guides every entry, from target to final datalog. The calculators prove it.</p>
+  <div class="card">
+   <h3>Ask Deacon</h3>
+   <div class="ask">
+    <input id="deaconQ" placeholder="Size injectors for 800 hp E85 twin-turbo…" aria-label="Ask Deacon">
+    <button class="btn" id="deaconBtn">Ask</button>
+   </div>
+   <div class="chips">
+    <button class="chip" data-q="injectors">Injectors</button>
+    <button class="chip" data-q="fuel pump and lines">Fuel system</button>
+    <button class="chip" data-q="headers">Headers</button>
+    <button class="chip" data-q="cam">Cam</button>
+    <button class="chip" data-q="boost on pump gas">Boost &amp; fuel</button>
+   </div>
+   <div class="deacon" id="deaconOut" aria-live="polite"></div>
+   <p class="small">DEMO — ALPHA, DO NOT FLASH. Model deacon-aggregate-cell-model-1.7.0-3bar-flex-dec23. No flashing, no live backend. In the product, every revision is server-checked before it can be written.</p>
+  </div>
+  <div class="card" id="deaconWizard">
+   <h3>Deacon Tuning Wizard</h3>
+   <p>GM P01/P59 calibration, entry by entry. Fuel first, rich to lean. Timing second, conservative to aggressive. Transmission last.</p>
+   <div class="wiz-meta"><span id="wizPhase"></span><b id="wizCount"></b></div>
+   <div class="wiz-progress"><i id="wizBar"></i></div>
+   <h3 id="wizTitle" style="font-size:24px"></h3>
+   <div class="wiz-fields" id="wizFields"></div>
+   <div class="deacon" id="wizDeacon" aria-live="polite"></div>
+   <div id="baseTuneSheet"></div>
+   <div class="wiz-nav">
+    <button class="btn ghost" id="wizBack">← Back</button>
+    <button class="btn" id="wizNext">Next entry →</button>
+   </div>
+   <button class="btn ghost block" id="assembleBtn" style="margin-top:10px">Deacon assembles your base tune →</button>
+   <p class="small" style="margin-top:12px">Prototype demonstration. Guidance only — no flashing and no live backend in this page. The product keeps a local copy of your first PCM read, checks every revision on the server, and learns from every datalog under the terms you accept at sign-up.</p>
+  </div>
+  <div class="bento">
+   <button class="app" data-app="VS//Dyno"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAIAAABt+uBvAAAJ2klEQVR4nOycCVRU1xnH72OYQYZBQGBYxBoXZB03cANFqlGKOqKpuKUmca01rcfWulVNT2KaaLPUbCanJmnaLO4pCgNEUkUUmAVQWSOgEEBgBgYYZGQbmH7Dwzk4LA/Sx70mfb/DmXPnvo9h5s+93/3ud7831kKhCHH0jxXiGBBOIAY4gRjgBGKAE4gBTiAGOIEY4ARigBOIAU4gBqzR8OA9cYKr2BXhoqqyuqS0FA0D7Avk5Oj41Zf/CJo+DeFFoVS9sPHX2ro6xCrsT7HnNqzHrw4wa+aM9etWI7ZhfwQFBPghQkgkAYht2BeoubkFEWI4/jS3ijHA/ghK+vbKmbMXEAlGjXJCbMO+QBqNRqnKRCSYOSMIsQ37AtnZ2Xl5jUYkgD+N2IZ9gVZESdetjUYkOHX63NXkFMQqnJNmgGL9VOPn4WFFxXcRCWB/w/oIYn+K6fX6ior7iASeHu6IbdgXSCwWh8yZjUjw41jmFz29gKCTjpMlIFbhnDQDw5UPGio3b91OTZVn5+RCe8pkSWjo7KlTJqMnAPICVVZWHTz8siw+0dwTczEWHpdLl776ykvu7m6IKIQFqq9vWBwp1Whqp3rwX19k6+3Mg85CreFAUvOlWJlcoUhJThrlxL7rHTyEfdCuP+wFdRaOt47fYD/Di+9oawU/M70Esl+NDB9nDZf27T+MiEJSIAiXEhIvuwipj6JEAmuq56URfOqE1N5pBHXxUlxNTS0iB/sCZWXdGqTl7ewceIwOFDjZ8npfFYus1kgE0MjMuokGR7pcgdiGfR/0z8+/9PB0hwzxwGY2I2ySr12HRqBbv++h61Lrf64ku7i6tLa0DvyCmZk3T585j9hmWJz00WNvMdps27rJ12cSNGr1xv5savSd8Ojn6xMTE/v3k58iEhDzQeXlFXR6P7WsvT+bqyWmS5CKB2NECHICVVTMCA7ynjj+cnF7/J0+ps/Xea0ppQY/30nTp00FY0QIkiOIx+O9/dYxaG+NaXpf/rCzs3uuQePd9Ie/i2uC9jvH3wQzgiOIIljlWvRdtoPDyCOvHn3vg4/gqbMtFeHNB5W+KWqvbzGJtWvni386sEena/T2JbbtIBlJw7hwcPA/fGh/UNC0Xb/fq9Xpvspuoy9B9PzB+39buCCcNkPkICpQRUVgoD80lkRGRCx+WqOpUWs08NTdzc3V1QVmltkMkYOkQJqaGnMb5PDwcPfoKyXY0ww/RAXSDOqTD9JsmCDsg1g0GyZIClQ2uE9e9v/rpH8MI4hkugNyiQaDYWAbMAAzRA6SAnV0dFRVVQ9sAwZghshBOOXa1NQ0sMEDJoPhhsfnCxAJnJ2dj71+BM6pBzaDiNHLa7RKldnc3IxIQGYvBum0T06eEA+6Tlit1mza8htVBoGyIwI+aOUK6aWYs+KhVFG7uYljL56LWr4MYQf3CIJDwbhL521sbNDQaW1tlUZF37qdjTCCVSBbW1uVPEX8P1Tgw6I2KyS8pQVfIS3WKbZj+9b+1TF2/ZjbfQO72e3bNiOM4BtBVlZWBblZTk6OFv3t7QY+v+9oo89LNbVayZQZnZ2dCAv44qDQ0Nm91cnP/27v/kPW/QjUYeh4843XfCZ59+x0dXGeM2dmaqocYQGfQFHSpRY9bW1tW7btKL57D9ojrNFaic38cab3c63EcDqntaVrE7J9x86kxFhr68feJyxnP0GBpky2zCvL5SpaHeDkClHkpO6lTeqLFk7gbzhviqHz8goUyozQkNmPv5QE4QKfk+5dH1d8r1sdBxvKrA4NPIXObrO7liWhjo4OCBf4BBLaCS16qh5t03/mSPW2N3dW3rfczdsJ2S8Y7w98AtXV1Vv0jB8/jm6UNfSxrps7zWZmGnQ6hAt8AtX0yr0HBvjTDV2rMaHwscNVeAqddFsSaHkXmEaNL0uNz0nn5uZblAfDmU/YvNCU66mo63B1dWC7u73pH1b9oPNsbrde8+aF+Pv7WrxUdk4OwgW+QHF+2NxzZ76w6KzVaueFLervRlPnUaOupyS5ODtb9K9ctRbbMo9visFI6Z1dhg8fL/t6yuTA3vYSSUCC7N+91blXUpKWxn6hVH9gTZg1NjZG/mKxRaeTo+Oz69eI7EQCAR8M7O3tQ+bMen7D+uNv/7XPyvmDh1+G+BvhAutuHo5PlenXxozxQj8UGD5zQhcYjUaEC6y7eUi/b9yyXadrRD8I+MWNm7fjVAfhzyhmZ+euWr2+vr4BDZGGBt0z0esKCu4gvBBIud7Ozo2IjBrScWBp6feLIqQ5OXkIO2RONSAUvnAhxsqKghhHIBjoDej1+o8/+ey3O3dXq9WIBBTZ71G0txetiJIuiYyAiJHP55v7IRMCYYEsPvFSrOzBA5JHY9QT8kWTkG+Eowuxqykhq9YANdhyhgPzpAj0xMLdUMcAvs0qnKaGhYVCIyUlVaFU9exJSLxcWFi8XLpkbmgIeKJ0uUImS6xv6A4FKGT841xhW4fxnfSWdZMFYxx4p7JbynWYoiF8Ao0cab9n9y5oeLi70wKtWrXi+Q3PQiM3Jx9Oosc99RRtGb1q5aGD+3a8uOvK1WvIdMcGb1+YMPN+Owh0KNzOVUh9nIHvXAyfQGnpcvC74IzpylaAPq6AU8Dly5fS6sCpqUKhmh82z8XV2Xzz/XRP0+qWcd8wxoFyE1kV1RrqmvEF0/gE0usfwiYT1PH386UoCnYMdCYs6+atsWPH0DZ79h6k75GC9cxcuxk82vQmb3zfPndsl1KVBoQRrE5arlDCI0SGEyeMBwno7yJRqjLz8gtogw9PHN+6ZaNIZNezspXWJavSEOxpUiqt/5tfhgOsAqXLVXQDRpGPT/dxYEZG5rvvfajuCpQnTpjwlyN/VspTpMuW0Ffd7CjwyuW6DrXeaJ5rCCNYBbpxI5Vu+PmB/+kWKC1dAfuy8IVLPv/iFF2yCEky8Nmro59BJgfUPb9seChAzNM+7CjWYq3IwyoQrNz0IVdggJ+vr+luusKi4qYmPTS0Wu3uPQcCJMGxcfG08dbNL6BH8wtGDXgi2LspKwxGRCGM4A4U09NNbijA359ewlSPvqvK0cF0FggKvnLkKN3j5ma6Y5720FmV7aFjCcwvhF8gOgIaPdqTXsLoqrqXDh1IvpII7jkkZPaaNb+kLSF07JpW1jCtctUdQV1zDb9AuKtc5YpuP00vYTCChEJhcPA0T08PcM9mM3BGrx19A4bPCD6VWmZyOlM9eC3txp++QGVl5d9c/lYkMu2QIUSko8GolWs2bXxu8aKF06dNrapWK5WqTz/7FwRNy3wE4J5ld9o87K0Kajrv1bW1Yi+Z5nbzDHC7eQY4gRjgBGKAE4gBTiAGOIEY4ARi4L8AAAD//wmnascAAAAGSURBVAMAVrSvAyrFnEAAAAAASUVORK5CYII=" alt=""><b>VS//Dyno</b><span>Combo driven or power driven. Pin a baseline, measure every change.</span></button>
+   <button class="app" data-app="VS//Cam"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAIAAABt+uBvAAALw0lEQVR4nOydCVQURxrHq+dmQBA5hlNQEFAg8cBkVUQ2rtnEJAZdj10PFEM22WTfasz1Eo8YTTTrsiZq1KdRN7o5Nm+TqCiJkCzKJbcgKigCyqkDDIIwdx/7NW14RJ0pwJ7Ovn39e/Okuubrdvo/VV999VUXyNRqFyRiGwkSsYsoEAZRIAyiQBhEgTCIAmEQBcIgCoRBFAiDKBAGUSAMokAYRIEwiAJhEAXCIAqEQRQIgygQBlEgDFK5XIEcAE3TJGmVy+H6MgIhk9lE0wzRC3owuCtTFKkkSBkiGYaykDQvV74vMsQ3cAPOzk4ajXfc9NiwsDGhIaM7OjqamlrSM344V1au1/e4u7vDzZAkZTQaJRKpRCKxdW8Mw9AslFrGSAmGZphOI+WiICb7K5+MUAW4yYarJHUd5OVWS/Y1s1bP6CkFXA3xCsHvqgbcjFQq2fL+pueSltuyAZnq6xuqqi7XXbt2qbLqypVqV9dhDIN0Ol2fjadaigjmtomO8FJE+8iDR8iiNIrA4dKJ/kpbl/2ksHtteicpUfGrEc8CqVSKlG1bFy743cBP6enp+fKrf6emnqiprGhs7Qz1kE0JUo7xlMePVsUEKNFg+KK8543vukxIhfiDT4EoioqKjMg6/cMA7TNPn0lJScnOLYgKHB47UjJrtHTGKJVa8UDf/5TdNy53SAHEE3z6IHA9q/7y54FYdnXdfvvttRnfp70R5/L1/rnOodNpn2ha7UU4e5DgevQ6iaFNcvMCasglmssQQ6MBszrW9ZWTXRb0PymQ2WyeOGE81gx80JLFi5NjnGoOJNGPvEi4eIH3LSkprW8oamm5AQZ+fr6jgoMnTUpEkxKp21pp8X6iKnWAMsUEKEia4k8fvkcxuVxu3yArKydpReJXSaMnv7yf8Qipq63Ztf6vx0+ktbW13WXp46OZNzfhpReTg2euZx7+veTkKtStRTikfA/2fDp8pVJ57fp1+zY+vj4eGv+HV/+rSzpi2fKV4ydNOXDo03vVAW7e1O7Zu++hCY8uT3q+R6Gh5h9G7sEIx/VbpELK503xeS2rlSwrK7djoNVqX31lTWbGiQ69NX7mE0ePpUKkg+wCUdA33x6N/80TOgNtnXcAuQbYty9tNltoPhsRz6NYQIDv+XNFtgwSEhL27tquULtOi5vZ1NSMBkNgYEBB7hkX6pb86+XIordlFvn35haDnMdRjM8WBB+rvV13+Mhn930X+ktS4lJvv6AFi5YOVh2gsbFp0eJENHwkNXW1LZuDRd0dJoZHdRDvk1WTybJh46Z76w0Gw4nU1Gfnzd+ydVtRcQkaErl5Z7elbCei5zFeEfc12PBDp4nmeWrJ82QVwnyYSfr7+0ZHR/WvP3LksxdWLqUYtGxFMvRENFSKikpWLFviFDRRUnnsrreOlHZ/X20mpDwLxH+6A2btG97ZfFdlVuaPYZEP79qzD2Il9ADA6fs+OSTxjb63Ea3P6KKIwU1NBgL/AsEEXW8w7vp4T19NQ0NjSPg4KHz9zVF7JxIoUiOHl8TuKHTseCr7I3By/8rtOV0miuB9Ko94n6xywJxeqZA3N9Zxhz/+J1NKmX0DAmOmxNs6ZXaE08fPevgMY/3rzW7qT0fb06tNtozLi/PGoDoifR13aLIygVsbKXYez6d75nBIRhE+KEXT+w8c4g6vXa8fNdKv7PwlO6fsnDOCUweAwo45HnaMyysu0i6+fYcHi7sJNq/EvzrIcSlXkqTXr9/YcesWlE1Go7unj95otGUMeS8/159NekYOZ5NhtuyhC9NqDVfWGSgYvCjCIXlR5DiBwB1AjLxz527UG2ETEsJJxVuaRqFQoJ+CnZSsLkIiIwiH3QhyGDSNdu/dB3nVYa7DbnfovL29bFlC9FKns/avgUOotGUP+VyJoR0KPWZ6X2E3TWBmyA+CAwXiYqIdu3aHhYZq23UP/TwyuouFn7fVtN/RCApwaMcYLiUxsvnZD3O6IGHviMGrD/6T9v2BRvThhzsfTzt+Jitrza9iIYN/tab2vpaVrdbxO1rGerNtoarVStuew0ZGjvP09ER1lS23yR153QzhEN/ch2PXxWQymclsPviPw6WF+XAYPyPOjjGIcklrhRdtd4b/6/gZ7I+6rHcyOg1WBv4L5EgIh+7VgGyG0aiHPNFra1bNe2oWoVRPeiQWm+KwA0xEz5fmB6oMtz5dGp7SZCaRk5Ozg1bEOBzbguCjQ3gCq1sVFy5tTfkoLCw8eeUK9AC88Mfk4FGjZQUfr0rVQf+FiztUHSTA0jMMyRaLNSs7x91Tc/F82Zb3NkZFRaIhAd5n88Z1TFPp0VNnTtearHTveO9gCAG2Q5nNJlgpVqlUUx6d+MXhg0YLFffYb4eQMMvJTPdQE1W7l8ZtKzORkPeRKZV8LoHdFyEeXuj9nmGtmSwtu5CwcImzkyI3OzN22tSBX2HGjOl52ZnuLor6g8mztpeRrBsnBGg+SBiBwBHBVw0CQV+7WnM9buZsqrv9u5PH3t24Xq1W2z8XDLa89+7J49+6Wduqdy6M/6CAohFJwwKBynHRc38c9XTHXXCxnMViBpla29qPp2WE+I1YtmLl8qWLjSZTQ32D4Z6ZmpeXV+KyJZ8fOQTjel7aF2UH1jy5p9pKMSYSFpeUjh7d+yCE3JJpZWETZuCPLBYLxI3b33tr2mNPSGXyqopzV2rrG5puSKUSf19NxJhRY6MnWM2mjIz0dzdtqa2tlRCEkWTjA4UC1HHg3OIuCIH3rIK3Bp/dv8bLzWnylOkJj0+fPCHaPzSKpMiaK5dLyirSM3Oyc3KNP29Z0LPANyMBIYTf1AtLXVarBZQa1FmgC7QdR0c99yLot8EB/ggaAmQdoZfBvwOwl8KA5aB8GJZfQCAOuGGVygmmHdCU4EWzIzfDzUJ6mwmE4AS0GngJ32r684sJxAE3Dx5XSKc7WMSnXDGIAmEQBcIgCoRBFAiDKBAGUSAMokAYRIEwiAJhEAXCIAqEQRQIgygQBlEgDKJAGESBMIgCYRAFwiBcTvrRRybHxU2DQnZ2XmFRcf+a709lVFfXzHlmNizYy+Xy/ILCtLRTtzo7uRMJxLwWq7ZQzI580x8eUgS6Sb+sMDV2Df0ho0EhnECursNef5XdqOPr48MJNH9+wvJlS6Bw8ULlwU/2jAoO5iwXzJ+7bu2bL728OvN0FhxGaaRvxqlLm60g0Lp4Zy81caDEhIRCOIHO5hfAkiEsikVFjeNqwsPGIHaDkGnOnKc4dcrPVxQWFs+Im+7p5dH3NONEP3bNo6SZDHQjNC6Sq+1kh1Gg5oOEFEivN1RWXgZ1xo2NgNUeWAKL7n2S6lxZeVBQIGfz+htrz1dcgIK3t1dr650HXWP82Q+ZW2+NDepVqmVwS7IPiKBOuqCQ3YwIy6ShIaNBAmdnZzgsKi69VFnFGezd89HzyUkuLs596gCcLudayBg/VqmzDVYkIIIKlF9QzBWgFYWHj+HKJSWlO3ft1WrZHc2hISHvb36nqCD7madnc+9qnAnwyo1dlFbP9PU1JCCCCpSbm8cVxo4F/3NHoLP5hY2NTfEzZ//zsy9Jkr15Tw8P8NkLF8xDrAO607+UUhTpLdUZqBrd0PfjDQFBBYKRu6aWdb1RkWMjIsKgUH21pqeH3aGr0+leff2tyOiYEye/44yff24F+ql/QasBTwSr9UVNJIMEXaoXOlDMz2fdUOS4cdwQVlxcytUPd3NDvQpu2vwBV6PRsPt5OA99rsU6LegX6F9IeIG4CMjf348bwopLWIE2rHvrTOYpcM9Tp/5q0aI7vzkGQsfebiWDbnVRS03q7WvCCyT00x0FhXf8NDeEQQtSq9UxMRP8/HzBPfeZgTPa8sHfoPmo5EReA+t0xvtKTVbm/1+ghobG9IwfXVzYx9ogROSiwWfnLlqZlPj4rJkTJ4y/cVNbVFR86NMjEDQ9Ha4A95x2xeI7TFLVRtd1WMyCOmgWQvy7GvYRZ/MYRIEwiAJhEAXCIAqEQRQIgygQhv8CAAD//6me2F8AAAAGSURBVAMAc96tRCLnOwsAAAAASUVORK5CYII=" alt=""><b>VS//Cam</b><span>State the power. Receive a cam card worthy of a grinder.</span></button>
+   <button class="app" data-app="VS//Flow"><img src="data:image/png;base64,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" alt=""><b>VS//Flow</b><span>Power demands airflow. This determines exactly how much.</span></button>
+   <button class="app" data-app="VS//Racer"><img src="data:image/png;base64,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" alt=""><b>VS//Racer</b><span>A complete pass, resolved by physics before the track.</span></button>
+  </div>
+  <div class="card">
+   <h3>Quick-Math Drawer</h3>
+   <p>One set of inputs. Every tool reads the same combination.</p>
+   <div class="grid2">
+    <div><label>Target horsepower</label><input type="number" id="inHp" value="550" min="100" max="2500"></div>
+    <div><label>Fuel</label><select id="inFuel"><option value="gas">Pump gasoline</option><option value="e85">E85</option><option value="race">Race gasoline</option></select></div>
+    <div><label>Boost, psi</label><input type="number" id="inBoost" value="0" min="0" max="40"></div>
+    <div><label>Displacement, ci</label><input type="number" id="inCi" value="364" min="80" max="700"></div>
+   </div>
+   <div class="out" id="quickOut"></div>
+   <p class="small">VS//Injector, VS//MAF, and VS//Turbo read these fields. Change one number and the whole drawer — and Deacon — moves with it.</p>
+  </div>
+  <div class="card">
+   <h3>LS Tune Helpers</h3>
+   <p>VS//Injector, VS//Flex, VS//Phase, VS//MAF, VS//Idle, VS//Ghost Cam. LS Gen III P01/P59 calibration, plain English.</p>
+  </div>
+ </section>
+
+ <!-- BUILDER -->
+ <section class="track" id="track-builder">
+  <h2>VS<span class="slash">//</span>Builder</h2>
+  <p class="sub">Find the car. Spec the build. Know the pitfalls before money moves.</p>
+  <div class="card">
+   <h3>Below-Market Marketplace Finder</h3>
+   <p>Filter the daily sweep. Deals are judged against comparable listings, never against a guess.</p>
+   <div class="chips" id="finderPills">
+    <button class="chip on">Price</button><button class="chip">Condition</button><button class="chip">Distance</button><button class="chip">Quality Score</button>
+   </div>
+   <a class="btn block" style="display:block;text-align:center;text-decoration:none" href="https://invictadesignusa.github.io/hot-rod-deals/" target="_blank" rel="noopener">Open Hot Rod Deals →</a>
+   <p class="small" style="margin-top:10px">Live daily page. This prototype carries no listings of its own.</p>
+  </div>
+  <div class="card">
+   <h3>Load My Current Ride</h3>
+   <div class="grid2">
+    <div><label>Vehicle</label><input id="rideName" value="1966 C10" ></div>
+    <div><label>Budget, $</label><input type="number" id="inBudget" value="9500" min="0" step="500"></div>
+   </div>
+   <p class="small" style="margin-top:10px">Example combination below. Your garage saves the real one.</p>
+  </div>
+  <div class="card">
+   <h3>Guided Build Wizard</h3>
+   <div class="step on" data-step="0">
+    <p><b style="color:var(--bone)">Step 1 — Usage &amp; limits.</b> Street, strip, or tow sets every decision after it.</p>
+    <div class="chips" id="usageChips"><button class="chip on">Street</button><button class="chip">Strip</button><button class="chip">Tow</button><button class="chip">DIY labor</button><button class="chip">Outsourced</button></div>
+    <button class="btn block" data-next="1">Continue →</button>
+   </div>
+   <div class="step" data-step="1">
+    <p><b style="color:var(--bone)">Step 2 — Swap recipe.</b> Example: C10, 6.0L LS, 6L80, DIY, inside the budget above.</p>
+    <div class="alert"><b>Pitfall alert — trans tunnel.</b><p>The 6L80 case is tall. Budget tunnel clearance work before the cab goes back on, and match converter stall to the cam, not to the brochure.</p></div>
+    <div class="alert"><b>Encouragement.</b><p>This combination is researched ground. The math below is the same math Deacon will defend in VS//Tuning.</p></div>
+    <button class="btn block" id="handshakeBtn">Send combo to VS//Tuning →</button>
+   </div>
+   <div class="step" data-step="2">
+    <p><b style="color:var(--bone)">Step 3 — Handshake complete.</b> Specs are loaded in VS//Tuning. Deacon has the verdict.</p>
+    <button class="btn block" id="toShopBtn">Open matching gear in VS//Shop →</button>
+   </div>
+  </div>
+ </section>
+
+ <!-- SHOP -->
+ <section class="track" id="track-shop">
+  <h2>VS<span class="slash">//</span>Shop</h2>
+  <p class="sub">Gear matched to the combination you just ran. Nothing else.</p>
+  <div class="chips" id="shopChips">
+   <button class="chip on" data-cat="fuel">Fuel &amp; EFI</button>
+   <button class="chip" data-cat="turbo">Turbo &amp; Airflow</button>
+   <button class="chip" data-cat="swap">Swap Hardware</button>
+   <button class="chip" data-cat="merch">Apparel &amp; Patches</button>
+  </div>
+  <div id="shopCards"></div>
+  <div class="card">
+   <h3>VS//Toolbox</h3>
+   <p>Logging and gauges, guided-drive datalogs, phone video and sound. <span class="mono" style="color:var(--orange)">$249</span> <span class="mono">COMING</span></p>
+   <p>Ethanol and fuel-pressure kit <span class="mono" style="color:var(--orange)">$249</span> <span class="mono">COMING</span> · VS//Powerbox <span class="mono" style="color:var(--orange)">$499</span> <span class="mono">COMING</span></p>
+  </div>
+ </section>
+</main>
+
+<footer>
+ <div class="logo">VICAR SPEEDSHOP<span class="slash">//</span></div>
+ <div class="mono" style="letter-spacing:.18em;font-size:12px;margin-top:6px">THE RELIGION OF SPEED</div>
+ <div class="honest"><b>Honest Estimates</b><br>Based upon our physics and advanced mathematical modeling of engine and vehicle dynamics. These predictions are well informed but theoretical. Always use caution and validate with real-world datalogs.</div>
+ <p class="small" style="margin-top:18px">Interactive prototype. Nothing here is published or for sale yet.</p>
+</footer>
+
+<div class="garage" id="garagePill">Est. <b id="gHp">550 hp</b> · Remaining budget <b id="gBudget">$9,500</b></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const state={hp:550,fuel:"gas",boost:0,ci:364,budget:9500,tab:"tuning",shopCat:"fuel",
+ wiz:0,use:"street",pcm:"p59",os:"12587603",throttle:"dbw",trans:"4l80e",
+ compression:10.5,camDur:224,camLift:0.600,lsa:112,heads:"performance",intake:"tbss",exhaust:"headers",tb:92,
+ egr:"none",evap:"none",cats:"highflow",rearO2:"none",filter:"open",
+ injLb:0,pressure:58,flex:"no",idleGoal:"street",
+ bore:4.000,stroke:3.622,cyl:8,headFlow:260,ieRatio:75,camDurExh:232,camLiftExh:0.600,
+ rockerType:"roller",rockerRatio:1.70,regulator:"vacuum",octane:91,ethanol:10,air:"none",
+ weight:3800,gear:3.73,tireDia:28,thermostat:195,mapSensor:"1bar",
+ elevation:1000,baro:98,boostCeiling:14,mapId:"GM 12614970",tbId:"GM 12580760",tacId:"GM 12590008",pedalId:"GM 15177923",
+ injId:"",injRatedPsi:43.5,injData:"unknown",pumpId:"",pumpCount:1,pumpStaged:"no",feedLine:"-8AN",returnLine:"-6AN"};
+const money=n=>"$"+Math.round(n).toLocaleString("en-US");
+const MODEL="deacon-aggregate-cell-model-1.7.0-3bar-flex-dec23";
+const MAP_SCALARS={"1bar":{id:"GM 12614970",linear:94.43,offset:10.34,max:105},"2bar":{id:"GM 12580698",linear:200,offset:8,max:200},"3bar":{id:"GM 12592525",linear:312.5,offset:-11.25,max:300}};
+function stoichAt(eth){return +(14.68-0.0568*Math.max(0,Math.min(100,eth))).toFixed(2);}
+function flexSparkAdder(eth,entered,load){const term=e=>5*Math.pow(Math.max(0,Math.min(1,(e-10)/68)),0.8);const lt=Math.max(0,Math.min(1,((load||0.8)-0.32)/0.45));return +((term(eth)-term(entered))*(0.25+0.75*lt)).toFixed(2);}
+function ceilingKpa(){return Math.round(state.baro+state.boostCeiling*6.895);}
+function gates(){
+ const g=[],vague=x=>!x||String(x).trim().length<4||/^(a |an |some|stock|unknown|tbd)/i.test(String(x).trim());
+ if(state.throttle==="dbw"){if(vague(state.tbId))g.push("Throttle body needs exact maker + part number/SKU — vague entries do not move on.");if(vague(state.tacId))g.push("TAC module needs exact part number.");if(vague(state.pedalId))g.push("Pedal needs exact part number.");}
+ if(vague(state.mapId))g.push("MAP sensor needs exact part number; scalars follow the sensor, not the boost target.");
+ if(vague(state.injId))g.push("Injectors need exact maker + product/part number. Characterization may be explicitly unknown; identity may not.");
+ if(vague(state.pumpId))g.push("Fuel pump needs exact maker + part number.");
+ const ms=MAP_SCALARS[state.mapSensor];
+ if(state.boost>0&&ceilingKpa()>ms.max-5)g.push("Boost ceiling "+ceilingKpa()+" kPa exceeds "+state.mapSensor+" MAP range ("+ms.max+" kPa). 15 psi is refused on 2-bar; step to 3-bar GM 12592525 + custom OS.");
+ if(state.fuel==="e85"&&state.flex!=="yes")g.push("E85 without content sensor = fixed-blend calibration only.");
+ return g;
+}
+function fuelChecks(c){
+ const rail=state.regulator==="vacuum"?+(state.pressure+state.boostCeiling).toFixed(1):state.pressure;
+ const cons=Math.round(c.pump.lph);
+ const single=String(state.pumpId).includes("F90000295")?Math.max(300,535-(rail-40)*3.2):(c.pump.pump.includes("255")?255:c.pump.pump.includes("450")?450:340);
+ const cap=Math.round(single*state.pumpCount);
+ const idlePumps=state.pumpStaged==="yes"?1:state.pumpCount;
+ const bypass=Math.max(0,Math.round(single*idlePumps-12));
+ const retDrop=bypass>700?(state.returnLine==="-6AN"?11.8:state.returnLine==="-8AN"?2.4:0.8):bypass>400?(state.returnLine==="-6AN"?4.5:1.0):0.4;
+ return {rail,cons,cap,margin:Math.round(cap/Math.max(cons,1)*100),bypass,retDrop,creep:retDrop>3};
+}
+
+/* ---- Deacon: definitive spec, computed from shared state ---- */
+function injectorSpec(){
+  const bsfc=state.fuel==="e85"?0.78:(state.boost>0?0.62:0.50);
+  const perInj=state.hp*bsfc/8/0.85;
+  const sizes=[24,30,36,42,50,60,72,80,95,105,120,160,220];
+  const size=sizes.find(s=>s>=perInj)||220;
+  const duty=Math.round(perInj/size*85);
+  return {size,duty,bsfc};
+}
+function pumpSpec(){
+  const lph=state.hp*(state.fuel==="e85"?0.78:0.50)/(state.fuel==="e85"?6.6:6.1)*3.785/0.85;
+  const pump=lph<=255?"255 lph":lph<=340?"340 lph":lph<=450?"450 lph":"dual 340 lph";
+  const feed=state.hp>700?"-10AN":state.hp>450?"-8AN":"-6AN";
+  const ret=state.hp>700?"-8AN":"-6AN";
+  return {pump,feed,ret,lph:Math.round(lph)};
+}
+function headerSpec(){
+  const perCyl=state.hp/8;
+  const primary=perCyl<55?'1-5/8"':perCyl<75?'1-3/4"':perCyl<95?'1-7/8"':'2"';
+  const len=state.ci>400?30:state.ci>320?28:26;
+  const collector=perCyl<75?'2-1/2"':'3"';
+  return {primary,len,collector};
+}
+function fuelName(){return state.fuel==="e85"?"E85":state.fuel==="race"?"race gasoline":"pump gasoline";}
+function computed(){
+  const inj=injectorSpec(),pump=pumpSpec(),hdr=headerSpec();
+  const ethNow=state.flex==="yes"?state.ethanol:(state.fuel==="e85"?Math.max(state.ethanol,70):state.ethanol);
+  const stoich=stoichAt(ethNow);
+  const lambda=state.boost>0?0.802:state.fuel==="e85"?0.84:0.85;
+  const eq=(1/lambda).toFixed(3);
+  const idle=state.camDur>=236?900:state.camDur>=224?800:state.camDur>=212?725:650;
+  const braf=(state.ci/364*(5.9+(state.camDur-200)*0.055)*(state.throttle==="dbc"?1.0:0.92)).toFixed(1);
+  const mafGs=Math.round(state.hp*0.83);
+  const ve=Math.min(112,Math.round(88+state.hp/state.ci*14));
+  let spark=state.boost>0?Math.max(10,18-state.boost*0.55):state.fuel==="e85"?27:state.fuel==="race"?26:23;
+  spark=Math.round(spark-Math.max(0,state.compression-10.5)*1.6);
+  const shift=Math.min(6800,Math.round((5600+(state.camDur-200)*22)/100)*100);
+  const injUse=state.injLb>0?state.injLb:inj.size;
+  const duty=Math.round(state.hp*(state.fuel==="e85"?0.78:state.boost>0?0.62:0.50)/8/(injUse*Math.sqrt(state.pressure/Math.max(state.injRatedPsi,1)))*100);
+  const injAtPressure=+(injUse*Math.sqrt(state.pressure/Math.max(state.injRatedPsi,1))).toFixed(1);
+  const confidence=state.boost>0?(state.camDur>=232?0.68:0.78):0.90;
+  return {inj,pump,hdr,stoich,lambda,eq,idle,braf,mafGs,ve,spark,shift,injUse,duty,ethNow,injAtPressure,confidence};
+}
+const PHASES=["Target","Identify","Combination","Emissions & breathing","Fuel system","Base calibration","Prove it"];
+const STEPS=[
+ {phase:0,title:"Performance target",fields:[["hp","Target horsepower","number",100,2500,5],["use","Primary use","select",[["street","Street"],["strip","Street / strip"],["tow","Tow / work"],["daily","Daily driver"]]],["fuel","Fuel","select",[["gas","Pump gasoline"],["e85","E85"],["race","Race gasoline"]]],["boost","Boost, psi (0 = naturally aspirated)","number",0,40,1]]},
+ {phase:1,title:"Vehicle and PCM identification",fields:[["pcm","PCM","select",[["p01","P01 0411 (red / blue)"],["p59","P59 (green / blue)"]]],["os","Operating system","select",[["12212156","12212156"],["12587603","12587603"],["12216125","12216125 (flex, verify)"],["other","Other — read first"]]],["throttle","Throttle control","select",[["dbw","Drive by wire"],["dbc","Drive by cable"]]],["trans","Transmission segment","select",[["4l60e","4L60E"],["4l80e","4L80E"],["manual","Manual"]]],["elevation","Elevation, ft","number",0,12000,50],["baro","Local baro, kPa (KOEO MAP must read this)","number",60,105,0.1],["weight","Vehicle weight, lb","number",1800,9000,50],["gear","Rear gear ratio","number",2.4,5.2,0.01],["tireDia","Rear tire diameter, in","number",24,40,0.1]]},
+ {phase:2,title:"Engine physical parameters",fields:[["bore","Bore, in","number",3.5,4.6,0.001],["stroke","Stroke, in","number",3.0,4.5,0.001],["cyl","Cylinders","number",4,12,1],["compression","Compression ratio","number",7,14,0.1],["heads","Cylinder head choice","select",[["stock","Stock"],["performance","Performance"],["race","Race"]]],["headFlow","Head intake flow @ .600, cfm (0 = class)","number",0,450,1],["ieRatio","Intake/exhaust flow ratio, %","number",55,95,1],["intake","Intake manifold","select",[["truck","Truck"],["tbss","TBSS / NNBS style"],["car","Car / LS6 style"],["sheet","Sheet-metal / single-plane"]]],["tb","Throttle body bore, mm","number",75,115,1],["tbId","Throttle body exact maker + part/SKU","text"],["tacId","TAC module exact part number (DBW)","text"],["pedalId","Pedal exact part number (DBW)","text"],["camDur","Cam intake duration @ .050, deg","number",180,280,1],["camDurExh","Cam exhaust duration @ .050, deg","number",180,290,1],["camLift","Intake lift at valve, in","number",0.4,0.85,0.005],["camLiftExh","Exhaust lift at valve, in","number",0.4,0.85,0.005],["lsa","Cam lobe separation, deg","number",104,120,0.5],["rockerType","Rocker type","select",[["roller","Roller"],["stock","Stock / trunnion"],["shaft","Shaft"]]],["rockerRatio","Rocker ratio","number",1.4,2.0,0.01],["exhaust","Exhaust configuration","select",[["manifolds","Manifolds"],["headers","Long-tube headers"],["turbo","Turbo hot side"]]]]},
+ {phase:3,title:"Emissions and breathing hardware",fields:[["egr","EGR","select",[["none","Not fitted"],["fitted","Fitted and working"]]],["evap","EVAP","select",[["none","Not fitted"],["fitted","Fitted and working"]]],["cats","Catalytic converters","select",[["stock","Stock"],["highflow","High-flow"],["none","None"]]],["rearO2","Rear oxygen sensors","select",[["none","Not fitted"],["fitted","Fitted"]]],["filter","Air inlet","select",[["open","Open filter"],["airbox","Air box"]]],["air","Secondary air (AIR)","select",[["none","Not fitted"],["fitted","Fitted and working"]]],["thermostat","Thermostat, °F","number",160,210,5]]},
+ {phase:4,title:"Fuel system hardware",fields:[["injId","Injector exact maker + product/part number","text"],["injLb","Injector rated flow, lb/hr (0 = Deacon sizes it)","number",0,220,1],["injRatedPsi","Injector rated at, psi","number",30,75,0.5],["injData","Characterization data","select",[["unknown","Unknown — explicitly, pending datasheet"],["sheet","Manufacturer/Banish sheet entered"],["factory","Factory data for exact part"]]],["pressure","Fuel pressure set, psi (58 typical LS)","number",30,85,1],["pumpId","Pump exact maker + part number","text"],["pumpCount","Pump count","number",1,3,1],["pumpStaged","Second pump staged on boost","select",[["no","No"],["yes","Yes — ON baro+28 kPa, OFF -8 kPa"]]],["feedLine","Feed line","select",[["-6AN","-6AN"],["-8AN","-8AN"],["-10AN","-10AN"]]],["returnLine","Return line","select",[["-6AN","-6AN"],["-8AN","-8AN"],["-10AN","-10AN"]]],["regulator","Regulator reference","select",[["vacuum","Vacuum-referenced return"],["returnless","Returnless / fixed pressure"]]],["octane","Gasoline octane (AKI)","number",85,116,1],["ethanol","Ethanol in tank, %","number",0,100,1],["flex","Ethanol content sensor","select",[["no","Not fitted"],["yes","Fitted"]]],["mapSensor","MAP sensor","select",[["1bar","1-bar NA"],["2bar","2-bar"],["3bar","3-bar"]]],["mapId","MAP exact part number","text"],["boostCeiling","Boost ceiling, psi gauge","number",0,35,0.5]]},
+ {phase:5,title:"Injector characterization",fields:[]},
+ {phase:5,title:"Stoich and flex blend",fields:[]},
+ {phase:5,title:"Idle airflow and spark",fields:[["idleGoal","Idle character","select",[["street","Clean street idle"],["chop","Audible chop, still stable"]]]]},
+ {phase:5,title:"MAF calibration",fields:[]},
+ {phase:5,title:"Volumetric efficiency",fields:[]},
+ {phase:5,title:"Power enrichment — wide-open fuel",fields:[]},
+ {phase:5,title:"Spark stack and knock protection",fields:[]},
+ {phase:5,title:"Decel fuel and drivability trims",fields:[]},
+ {phase:5,title:"Transmission — shift, torque management, TCC",fields:[]},
+ {phase:5,title:"Deacon assembles your base tune",fields:[]},
+ {phase:6,title:"Guided datalog",fields:[]},
+ {phase:6,title:"Bounded revision loop",fields:[]},
+ {phase:6,title:"Final driveability check-in",fields:[]}
+];
+function entryLine(t){return '<div class="entry"><b>Calibration entry:</b> '+t+'</div>';}
+function stepGuidance(i){
+  const c=computed(),fn=fuelName();
+  const pcmName=state.pcm==="p01"?"P01 0411":"P59";
+  switch(i){
+   case 0:return "<p>Lock the target at <b>"+state.hp+" horsepower</b> on "+fn+(state.boost>0?" at "+state.boost+" psi":" naturally aspirated")+". Every entry after this one is sized from that number: injector flow, airflow, spark, and shift rpm all trace back to it. A target the parts cannot support produces a calibration that lies; this one gets built from physical parameters, then proven with datalogs.</p>"+entryLine("performance target and goal profile — no PCM entry yet; this sets the model the base calibration is built from.")+"<p><b>Next action:</b> identify the PCM. The calibration is written for the computer in the vehicle, never for a badge on the fender.</p>";
+   case 1:return "<p>Read the PCM before anything is written and keep that first read on your own device. This build proceeds on the <b>"+pcmName+"</b>, operating system <b>"+state.os+"</b>, "+(state.throttle==="dbc"?"drive by cable":"drive by wire")+", "+state.trans.toUpperCase()+" segment.</p>"+(state.throttle==="dbc"&&state.pcm==="p59"?"<p><b>Gate:</b> a cable throttle on a P59 requires the IAC driver hardware in the PCM. Service numbers 12581565, 12576106, 12586243, 12589462, and 12602801 carry it; DBW-only units do not, and no calibration entry creates a driver that is not on the board. Verify the service number before proceeding.</p>":"<p>The throttle and transmission segments match the hardware declared. A mismatched segment is the single most common cause of a swap that idles wrong, shifts wrong, and gets blamed on the tune.</p>")+entryLine("PCM / OS / throttle / transmission segment identification, read-and-backup first.")+"<p><b>Next action:</b> enter the engine as physical parameters. Displacement, compression, and the cam card govern; the RPO code is shorthand only.</p>";
+   case 2:return "<p>The combination on record: <b>"+state.ci+" ci, "+state.compression+":1, "+state.camDur+" degrees at .050 with "+Number(state.camLift).toFixed(3)+" inch lift on a "+state.lsa+" LSA</b>, "+state.tb+" mm throttle. That cam and displacement support the "+state.hp+" horsepower target with peak power near "+c.shift+" rpm. Enter the cam card exactly as ground — similar cam names are different grinds, and the card is the truth.</p>"+entryLine("cylinder volume, cam-card parameters, throttle and intake/exhaust configuration feeding the airflow model.")+"<p><b>Next action:</b> declare the emissions and breathing hardware exactly as fitted. The calibration expects the sensors that exist, and only those.</p>";
+   case 3:return "<p>Hardware declared: EGR "+state.egr+", EVAP "+state.evap+", converters "+state.cats+", rear oxygen sensors "+state.rearO2+", "+state.filter+" inlet. Diagnostic entries follow the hardware: absent systems get their faults handled deliberately, fitted systems stay monitored and working. "+(state.cats==="none"?"With no converters fitted, decel sound options open up later; with converters fitted they stay bounded, because unburned fuel melts catalyst substrate.":"Converter protection stays active, and decel fueling stays bounded to protect the substrate.")+"</p>"+entryLine("emissions DTC handling, rear-O2 and catalyst monitoring, inlet-air-temperature behavior.")+"<p><b>Next action:</b> size the fuel system to the target before any fuel entry is touched. Injector data built on an undersized pump is fiction.</p>";
+   case 4:{const fc=fuelChecks(c);return "<p>Exact hardware on record: injectors <b>"+esc(state.injId||"not pinned")+"</b>, pump <b>"+esc(state.pumpId||"not pinned")+" x"+state.pumpCount+"</b>"+(state.pumpStaged==="yes"?", second pump staged ON at "+Math.round(state.baro+28)+" kPa / OFF at "+Math.round(state.baro+20)+" kPa":"")+". Rail pressure at ceiling <b>"+fc.rail+" psi</b>; modelled consumption ~"+fc.cons+" lph vs capacity ~"+fc.cap+" lph ("+fc.margin+"%). Idle bypass ~"+fc.bypass+" lph through "+state.returnLine+" return"+(fc.creep?" — <b>creep gate: return backpressure ~"+fc.retDrop+" psi adds to base pressure; stage second pump or upsize return.</b>":" — return drop ~"+fc.retDrop+" psi, acceptable.")+"</p><p>You need <b>"+c.injUse+" lb/hr injectors</b> with four spray nozzle holes for proper fueling and atomization, running near <b>"+c.duty+"% duty cycle</b> at "+state.hp+" horsepower on "+fn+". Set fuel pressure to <b>"+state.pressure+" psi</b> and hold it there. Install a <b>"+c.pump.pump+" name-brand in-tank pump</b> with at least a "+c.pump.feed+" feed line and a "+c.pump.ret+" return line; the adjustable regulator goes after the second fuel rail on the return line, within 16 inches of the rail. The combination moves roughly "+c.pump.lph+" liters per hour at full load.</p>"+(state.fuel==="e85"&&state.flex!=="yes"?"<p><b>Gate:</b> E85 without a content sensor is a fixed-blend calibration. Ethanol content at the pump varies enough to move fueling several percent; fit the sensor and run the flex strategy, or accept a tune that is correct only for the blend in the tank.</p>":"")+entryLine("fuel-system hardware specification — injector size, pump, lines, regulator placement, regulated pressure.")+"<p><b>Next action:</b> enter the injector characterization data whole. This is the first calibration entry, and everything fuel-related stands on it.</p>";}
+   case 5:return "<p>Injector identity: <b>"+esc(state.injId)+"</b>, rated "+c.injUse+" lb/hr at "+state.injRatedPsi+" psi, flowing <b>"+c.injAtPressure+" lb/hr at your entered "+state.pressure+" psi</b> by square-root scaling. Characterization status: <b>"+(state.injData==="unknown"?"UNKNOWN — explicitly flagged pending manufacturer/Banish sheet; class offset values are modelled, idle/light-load confidence lowered, never presented as data":state.injData)+"</b>. Enter the manufacturer's characterization for the "+c.injUse+" lb/hr injectors at <b>"+state.pressure+" psi</b>: flow rate across manifold vacuum, voltage offset table, short-pulse adder, and minimum pulse width. The table goes in whole — never scaled, trimmed, or averaged to make idle behave. Wrong offset data makes idle and light-load fueling chase their tail, and every later VE correction inherits the error.</p>"+entryLine("injector flow rate, offset vs. voltage and vacuum, short-pulse adder, minimum/default pulse width.")+"<p><b>Next action:</b> set stoich for the fuel actually in the tank. The PCM thinks in lambda; stoich is the translation.</p>";
+   case 6:return "<p>Set stoich to <b>"+c.stoich+":1</b> at "+c.ethNow+"% ethanol (14.68 - 0.0568xE%; E78 10.25, E85 9.85, E100 9.00). Flex spark adder vs entered blend: E0 "+flexSparkAdder(0,c.ethNow,1.0)+" deg, E85 "+flexSparkAdder(85,c.ethNow,1.0)+" deg at WOT load, load-scaled and MBT-capped. "+(state.flex==="yes"?"The content sensor drives the blend: stoich, cold-start enrichment, and spark all interpolate on measured ethanol, with the sensor verified live in the datalog before the blend is trusted.":"With no content sensor fitted, this is a single-fuel calibration and the stoich entry stays fixed.")+" A stoich entry copied from a gasoline file into an E85 combination leans the engine everywhere at once.</p>"+entryLine("stoichiometric AFR, flex-fuel blend tables where the OS and sensor support them, cold-start crank and after-start enrichment.")+"<p><b>Next action:</b> idle airflow. An engine that will not idle cleanly cannot be tuned anywhere else.</p>";
+   case 7:return "<p>Target idle is <b>"+c.idle+" rpm</b> warm for a "+state.camDur+"-degree cam, with base running airflow starting near <b>"+c.braf+" g/s</b> in gear and idle spark near "+(state.camDur>=224?"18–20":"16–18")+" degrees. Airflow first, spark as the fast correction, fuel trims last. "+(state.idleGoal==="chop"?"Chop comes from the cam and a stable idle, with spark oscillation kept small and bounded; a software ghost cam is cosmetic, gains no power, and risks stalls and converter heat.":"A clean idle is the goal; chop is a cam decision, not a calibration trick.")+"</p>"+entryLine("desired idle speed, base running airflow (in gear / park-neutral), idle spark, throttle follower and cracker airflow.")+"<p><b>Next action:</b> log warm idle in park and in gear, accessories on and off. Trims settle inside ±4% before moving on.</p>";
+   case 8:return "<p>Peak airflow for "+state.hp+" horsepower is near <b>"+c.mafGs+" g/s</b>. Scale the MAF transfer against logged fuel trims in steady-state cells, low frequency first, and keep the intake-air-temperature sensor reading real inlet air — a heat-soaked sensor silently retards spark and richens fuel. The MAF is the primary airflow witness at part throttle; a scaled-wrong MAF corrupts load, spark, and transmission pressure together.</p>"+entryLine("MAF airflow vs. frequency transfer, MAF fail and diagnostic thresholds left functional.")+"<p><b>Next action:</b> volumetric efficiency, with the MAF as witness. The two models must agree before wide-open fuel is set.</p>";
+   case 9:return "<p>Peak VE for this combination models near <b>"+c.ve+"%</b>. Build the VE surface from logged trims and wideband error, bounded cell by cell, rich side first. Fuel is corrected rich to lean, never lean to rich: a rich error fouls plugs, a lean error at load breaks parts. Bank-to-bank split beyond a few percent is a mechanical fault — exhaust leak, injector, or compression — and gets fixed with wrenches, not entries.</p>"+entryLine("main VE table in physical units, VE/MAF blending thresholds, fuel-trim learn boundaries.")+"<p><b>Next action:</b> power enrichment. Wide-open fuel is set from the wideband, in lambda, with the target stated before the pull.</p>";
+   case 10:return "<p>Wide-open target is <b>lambda "+c.lambda.toFixed(2)+"</b> on "+fn+" — power-enrichment EQ near <b>"+c.eq+"</b> against the "+c.stoich+":1 stoich entry. Enrichment enables altitude/boost-aware — MAP gate near "+Math.max(55,Math.min(75,Math.round(state.baro-12)))+" kPa at "+state.baro+" kPa baro (never above baro, so PE is active before boost), throttle and load with zero delay under boost, never as a crutch for a VE table that is lean at cruise. Start one step richer than target and lean toward it across logged pulls; the wideband is the authority, and a pull without a wideband trace does not count.</p>"+entryLine("PE enable throttle/MAP/RPM, PE EQ ratio vs. RPM, enrichment rate, catalyst over-temp protection left bounded.")+"<p><b>Next action:</b> spark, conservative first. Timing is earned with knock-free logs, never assumed from a similar combination.</p>";
+   case 11:return "<p>Base wide-open spark starts near <b>"+c.spark+" degrees</b> for "+state.compression+":1 on "+fn+(state.boost>0?" at "+state.boost+" psi":"")+", then advances in bounded steps only where logs show zero knock retard. Commanded timing is a stack — base table plus coolant, inlet-air, and flex modifiers, minus knock retard — so the entry is judged by delivered timing in the log, not by one cell. The low-octane table stays a real safety net, several degrees under the high table; copying high to low deletes the protection the knock sensors exist to provide.</p>"+entryLine("high/low octane spark, IAT/ECT spark modifiers, knock sensor sensitivity and retard/recovery rates.")+"<p><b>Next action:</b> decel behavior, then the transmission. Fuel and spark are proven before shift feel is judged.</p>";
+   case 12:return "<p>Deceleration fuel cut enters on closed throttle above roughly <b>"+(c.idle+900)+" rpm</b> and exits cleanly before idle, with decel spark and throttle-follower airflow set so the engine neither hangs nor stalls at the stop sign. "+(state.cats==="none"?"Sound on lift can be shaped here within bounds; it stays a bounded entry, not a fuel dump.":"With converters fitted, decel enrichment stays bounded — crackle bought with raw fuel is paid for in catalyst substrate.")+" Engine braking character is set here, deliberately, not discovered on the first downhill.</p>"+entryLine("DFCO enable/exit RPM and MAP, decel spark, throttle follower decay, idle return airflow.")+"<p><b>Next action:</b> the transmission, last by design. Shift quality judged on an unproven engine calibration is noise.</p>";
+   case 13:return state.trans==="manual"?"<p>Manual transmission: the entries are speedometer correction, reverse lockout behavior, and clutch-in idle airflow so the engine catches itself on decel. Torque management stays bounded and deliberate; abuse-mode limiters are adjusted with intent, never zeroed by reflex.</p>"+entryLine("VSS calibration, reverse lockout, idle airflow clutch transitions, torque-management limits.")+"<p><b>Next action:</b> I assemble the complete preliminary base tune from every entry declared. Then we start it and log it.</p>":"<p>Wide-open shifts at <b>"+c.shift+" rpm</b>, part-throttle shift points following throttle with proper hysteresis so the transmission never hunts, line pressure raised in bounded steps with shift time near 0.3 seconds, and torque management reduced — never deleted — on the "+state.trans.toUpperCase()+". Converter lockup stays out of wide-open throttle on a street combination and releases on brake application through a working TCC brake switch. Pressure entries are percentages of commanded force motor current, not psi; treat them with that respect.</p>"+entryLine("shift MPH/RPM tables, shift pressure and desired shift time, upshift torque reduction, TCC apply/release and PWM.")+"<p><b>Next action:</b> I assemble the complete preliminary base tune from every entry declared. Then we start it and log it.</p>";
+   case 14:return "<p><b>I assembled this base tune. No one else is in charge of it, and no one else is responsible for it — only the Deacon.</b> It is built from your exact combination and the calculator outputs below, rich-safe and conservative on purpose: it will start, idle, and drive so datalogs can be obtained. Then we log, and we refine in bounded steps. Download the sheet, verify fuel pressure and wideband before load, and bring me the first log.</p>"+entryLine("preliminary base tune assembly — every start, run, and drive enabler configured from declared hardware.");
+   case 15:return "<p>Capture the routine exactly: warm idle in park and in gear, steady part-throttle cruise through the trim cells, a controlled roll into power enrichment, then one wide-open pull to "+c.shift+" rpm with wideband, knock retard, injector duty, and fuel pressure in the log. Follow the target band and the countdown; the cells captured are the cells the revision is allowed to change. A log without fuel pressure cannot clear the fuel system, and a pull that lifts early proves nothing about the top end.</p>"+entryLine("guided datalog routine — idle, cruise trims, PE entry, wide-open pull, decel return.")+"<p><b>Next action:</b> upload the log. The revision is bounded by what the log actually shows.</p>";
+   case 16:return "<p>Revisions move in order and one direction at a time: <b>fuel rich to lean</b> until trims sit inside ±4% and wide-open lambda holds "+c.lambda.toFixed(2)+", then <b>timing conservative to aggressive</b> in bounded steps where knock stays silent, then <b>transmission</b> shift feel and lockup. Each revision is checked before it can be written, each change is explained in plain English, and each one demands its follow-up log. That loop — not a single file — is the tune, because altitude, fuel, and component condition make every vehicle its own combination.</p>"+entryLine("bounded revision set per log, server quality check, mandatory follow-up datalog per revision.")+"<p><b>Next action:</b> final driveability check-in across the whole operating range.</p>";
+   default:return "<p>The combination is finished when it starts cold and hot without throttle, idles at "+c.idle+" rpm in gear with accessories loaded, cruises with trims inside ±4%, enters enrichment cleanly, holds lambda "+c.lambda.toFixed(2)+" and knock-free timing to "+c.shift+" rpm, shifts without hunt or flare, and returns to idle without a stall. Sound, shift firmness, and throttle feel are set to the goal profile declared at the target step. Anything short of that list is another bounded revision, not a shrug.</p>"+entryLine("final check-in — cold/hot start, idle, cruise, PE, wide-open, decel, shift quality, sound profile.")+"<p><b>Standing order:</b> log it again after any parts, fuel, or altitude change. The calibration is correct for the combination it was proven on.</p>";
+  }
+}
+function renderWizard(){
+  const st=STEPS[state.wiz];
+  $("#wizPhase").textContent=PHASES[st.phase];
+  $("#wizCount").textContent="Step "+(state.wiz+1)+" of "+STEPS.length;
+  $("#wizBar").style.width=((state.wiz+1)/STEPS.length*100)+"%";
+  $("#wizTitle").textContent=st.title;
+  $("#wizFields").innerHTML=st.fields.map(f=>{
+    const key=f[0],label=f[1],type=f[2];
+    if(type==="select")return '<div><label>'+label+'</label><select data-wiz="'+key+'">'+f[3].map(o=>'<option value="'+o[0]+'"'+(String(state[key])===o[0]?" selected":"")+'>'+o[1]+'</option>').join("")+'</select></div>';
+    if(type==="text")return '<div><label>'+label+'</label><input type="text" data-wiz="'+key+'" value="'+esc(state[key]||"")+'" placeholder="Exact identifier required"></div>';
+    return '<div><label>'+label+'</label><input type="number" data-wiz="'+key+'" value="'+state[key]+'" min="'+f[3]+'" max="'+f[4]+'" step="'+f[5]+'"></div>';
+  }).join("")||'<p class="small" style="grid-column:1/-1">No new inputs at this entry. Deacon works from the combination already declared.</p>';
+  $$("#wizFields [data-wiz]").forEach(el=>el.addEventListener("change",()=>{
+    const k=el.dataset.wiz;
+    state[k]=el.type==="number"?(+el.value||0):el.value;
+    if(k==="mapSensor")state.mapId=MAP_SCALARS[state.mapSensor].id;
+    if(["bore","stroke","cyl"].includes(k)){state.ci=Math.round(Math.PI/4*state.bore*state.bore*state.stroke*state.cyl);$("#inCi").value=state.ci;}
+    if(k==="fuel"&&state.fuel==="e85"&&state.ethanol<50)state.ethanol=75;
+    if(k==="fuel"&&state.fuel==="gas"&&state.ethanol>20)state.ethanol=10;
+    if(k==="hp")$("#inHp").value=state.hp;
+    if(k==="ci")$("#inCi").value=state.ci;
+    if(k==="fuel")$("#inFuel").value=state.fuel;
+    if(k==="boost")$("#inBoost").value=state.boost;
+    render();renderWizard();
+  }));
+  const gg=gates();
+  $("#wizDeacon").innerHTML=(gg.length?'<div class="alert"><b>Exact-identifier / hardware gates — progress blocked until pinned:</b><ul>'+gg.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul></div>':"")+'<div class="who">Deacon — '+st.title+'</div>'+stepGuidance(state.wiz);
+  $("#baseTuneSheet").innerHTML=state.wiz===14?baseTuneHTML():"";
+  if(state.wiz===14){const dj=$("#dlJson"),dt=$("#dlText");
+    if(dj)dj.onclick=()=>downloadSheet("json");
+    if(dt)dt.onclick=()=>downloadSheet("text");}
+  $("#wizBack").disabled=state.wiz===0;
+  $("#wizNext").textContent=state.wiz===STEPS.length-1?"Restart wizard":"Next entry →";
+}
+
+/* ---- Deacon preliminary base tune assembly ---- */
+function esc(x){return String(x).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+function baseTune(){
+  const c=computed(),fn=fuelName();
+  const disp=Math.PI/4*state.bore*state.bore*state.stroke*state.cyl;
+  const ci=Math.round(disp), liters=disp*0.016387, cylVolCc=disp*16.387/state.cyl;
+  const classFlow={stock:235,performance:275,race:330}[state.heads]||260;
+  const headFlow=state.headFlow>0?state.headFlow:classFlow;
+  const flowSource=state.headFlow>0?"entered head flow":"head-class value — replace with flow sheet";
+  const reqFlow=Math.round(state.hp/(0.257*state.cyl));
+  const peakRpm=c.shift, tqRpm=Math.max(3200,peakRpm-1400);
+  const peakTq=Math.round(state.hp*5252/Math.max(peakRpm-600,3000)*1.02);
+  const camSplit=state.camDurExh-state.camDur;
+  const lobeLift=(state.camLift/state.rockerRatio).toFixed(3);
+  const eth=state.flex==="yes"?state.ethanol:(state.fuel==="e85"?Math.max(state.ethanol,70):state.ethanol);
+  const stoichBlend=stoichAt(eth);
+  const ifrVac=[0,20,40,60,80].map(kpa=>{
+    const vacPsi=kpa*0.145;
+    const f=state.regulator==="vacuum"?c.injUse:c.injUse*Math.sqrt((state.pressure+vacPsi)/state.pressure);
+    return kpa+" kPa: "+f.toFixed(1);
+  }).join(" · ");
+  const offBase=0.42+c.injUse*0.004;
+  const offsets=[[8,1.85],[10,1.42],[12,1.12],[14,0.92],[16,0.78]].map(v=>v[0]+"V: "+(offBase*v[1]).toFixed(2)+" ms").join(" · ");
+  const spa=(0.10+c.injUse*0.0012).toFixed(3), minPulse=c.injUse>=95?0.45:c.injUse>=60?0.35:0.25;
+  const brafGear=+c.braf, brafPark=+(brafGear/1.083).toFixed(1);
+  const idleSpark=state.camDur>=224?19:17;
+  const vePeak=Math.min(115,Math.round(82+headFlow/18+(state.camDur-200)*0.12+(state.exhaust==="headers"?3:0)+(state.intake==="sheet"?3:state.intake==="tbss"?2:0)));
+  const mafIdle=brafGear, mafCruise=Math.round(state.ci*0.11), mafPeak=c.mafGs;
+  const lambdaSafe=+(c.lambda-0.02).toFixed(2), eqSafe=(1/lambdaSafe).toFixed(3);
+  const cruiseSpark=Math.min(38,Math.round(c.spark+11+(state.compression<10?2:0)));
+  const revLimit=Math.min(state.rockerType==="shaft"?7600:7200,peakRpm+300);
+  const fanOn=state.thermostat+12, fanOff=state.thermostat+4;
+  const tmPct=state.trans==="4l60e"?25:state.trans==="4l80e"?20:0;
+  const tireRev=Math.round(63360/(Math.PI*state.tireDia));
+  const vssPulses=Math.round(tireRev*state.gear*40);
+  const tccMph=Math.round(42+(state.gear-3.42)*4);
+  const dtc=(fitted,name)=>fitted?["Retained — monitored",name+" fitted and working; diagnostics stay live so a real fault is reported, not masked."]
+    :["No Error Reported, SES off",name+" not fitted as declared; reporting configured so its absence cannot set a light, a limp, or a no-start."];
+  const egr=dtc(state.egr==="fitted","EGR"),evap=dtc(state.evap==="fitted","EVAP"),
+        rear=dtc(state.rearO2==="fitted","Rear oxygen sensors"),airS=dtc(state.air==="fitted","Secondary air");
+  const cats=state.cats==="none"?["P0420/P0430 No Error Reported, SES off","No converters fitted as declared; catalyst efficiency reporting configured off, front oxygen sensors remain fully in control of fueling."]
+    :["Retained — monitored",state.cats+" converters fitted; catalyst protection and efficiency monitoring stay active, decel enrichment bounded."];
+  const sections=[
+   ["Model, confidence, verification gate",[
+     ["Model",MODEL,"Aggregate model: every cell calculable from combination; margins rich-safe/conservative. ALPHA — DO NOT FLASH. No flashing in this page."],
+     ["Confidence","Idle ~0.92 · cruise ~0.90 · WOT ~"+c.confidence.toFixed(2),"Residuals: BRAF ±8-12%, cruise VE ±4%, WOT VE ±7-10%, spark ±3-4 deg. Datalog is mandatory verification/safety gate before aggressive timing or WOT sign-off."],
+     ["Boost posture",state.boost>0?state.boost+" psi target · ceiling "+state.boostCeiling+" psi ("+ceilingKpa()+" kPa) · MAP "+esc(state.mapId):"Naturally aspirated","2-bar ceiling 195 kPa, 15 psi refused; 3-bar GM 12592525 + custom OS past that. Spark retard by g/cyl past 0.80, VE flat-to-tapering under boost."]]],
+   ["Calculator feed — what the tools handed the Deacon",[
+     ["VS//Dyno prediction",state.hp+" hp @ "+peakRpm+" rpm · ~"+peakTq+" lb-ft @ "+tqRpm+" rpm","Target and combination model; peak rpm from cam duration, torque from the power curve."],
+     ["VS//Cam card",state.camDur+"/"+state.camDurExh+" @ .050 · "+Number(state.camLift).toFixed(3)+"/"+Number(state.camLiftExh).toFixed(3)+" in · "+state.lsa+" LSA","Entered card governs. Split is "+camSplit+" degrees; lobe lift "+lobeLift+" in through "+state.rockerRatio+":1 "+state.rockerType+" rockers."],
+     ["VS//Flow requirement",reqFlow+" cfm @ 28 in · head entered "+headFlow+" cfm","Published flow-to-power correlation; "+flowSource+". I/E ratio "+state.ieRatio+"%."],
+     ["VS//Injector sizing",c.injUse+" lb/hr · "+c.duty+"% duty @ target","BSFC "+c.inj.bsfc.toFixed(2)+" on "+fn+"; duty held under 85% at full load."]]],
+   ["Engine constants",[
+     ["Displacement",ci+" ci · "+liters.toFixed(2)+" L",state.bore.toFixed(3)+" bore × "+state.stroke.toFixed(3)+" stroke × "+state.cyl+" cylinders, computed — not typed."],
+     ["Cylinder volume",Math.round(cylVolCc)+" cc per cylinder","The PCM airflow model divides by this number; it is exact from bore and stroke."],
+     ["Compression",state.compression+":1","Sets spark ceiling and cranking/idle posture with "+fn+(state.fuel==="gas"?" at "+state.octane+" AKI":"")+"."],
+     ["PCM / OS / throttle",(state.pcm==="p01"?"P01 0411":"P59")+" · OS "+state.os+" · "+state.throttle.toUpperCase(),"Segments matched to declared hardware; first read kept on the user's device."]]],
+   ["Injector characterization — first entry, whole",[
+     ["Injector flow rate vs. vacuum",ifrVac+" lb/hr",state.regulator==="vacuum"?"Vacuum-referenced regulator holds differential pressure constant, so flow rate is flat across vacuum.":"Returnless fixed pressure: differential rises with manifold vacuum, flow follows the square root."],
+     ["Voltage offset",offsets,"Class values for a "+c.injUse+" lb/hr injector at "+state.pressure+" psi — replaced whole by manufacturer data when entered; never scaled to fix idle."],
+     ["Short-pulse adder / min pulse",spa+" ms adder · "+minPulse.toFixed(2)+" ms minimum","Protects idle and light-load pulse accuracy where offset error carries full weight."],
+     ["Fuel pressure",state.pressure+" psi entered · rail "+fuelChecks(c).rail+" psi at ceiling · "+esc(state.pumpId)+" x"+state.pumpCount+(state.pumpStaged==="yes"?" staged ON "+Math.round(state.baro+28)+"/OFF "+Math.round(state.baro+20)+" kPa":"")+" · "+state.feedLine+" feed / "+state.returnLine+" return","Consumption ~"+fuelChecks(c).cons+" lph vs capacity ~"+fuelChecks(c).cap+" lph at rail pressure; idle bypass ~"+fuelChecks(c).bypass+" lph, return drop ~"+fuelChecks(c).retDrop+" psi"+(fuelChecks(c).creep?" — CREEP GATE: stage pump or upsize return":"")+". Regulator after second rail within 16 in."],
+     ["Injector identity / data",esc(state.injId)+" · "+c.injUse+" lb/hr @ "+state.injRatedPsi+" psi -> "+c.injAtPressure+" @ "+state.pressure+" psi · data: "+state.injData,state.injData==="unknown"?"Offset/SPA explicitly UNKNOWN pending datasheet — class values modelled, flagged end-to-end.":"Datasheet entered whole, scaled to entered pressure and flagged scaled."]]],
+   ["Stoich and flex blend",[
+     ["Stoichiometric AFR",stoichBlend+":1 at "+eth+"% ethanol",state.flex==="yes"?"Content sensor drives stoich, cold-start, and spark blend on measured ethanol; sensor verified live before the blend is trusted.":"Fixed-blend calibration for the fuel declared; pump blend variation is why the sensor is the recommended fit."],
+     ["Flex blend anchors","E0 14.68 · E50 11.84 · E78 10.25 · E85 9.85 · E100 9.00","14.68 - 0.0568xE%. Flex spark adder load-scaled, MBT-capped; cold-start follows blend."]]],
+   ["Idle — it starts and it stays running",[
+     ["Target idle",c.idle+" rpm warm","Cam-duration derived for a "+state.camDur+"-degree intake lobe; cold idle tapers down to this number."],
+     ["Base running airflow",brafPark+" g/s park/neutral · "+brafGear+" g/s in gear","Seed from displacement, cam, and "+state.throttle.toUpperCase()+" throttle; in-gear step 1.083. Trimmed by warm-idle log, accessories on and off."],
+     ["Idle spark",idleSpark+" degrees, bounded correction","Airflow carries the idle; spark is the fast correction, never the crutch."],
+     ["Cracker / follower","Follower decay set for clean return to "+c.idle+" rpm","No hang, no stall at the stop sign; clutch-in catch included on manual combinations."]]],
+   ["Airflow model seeds",[
+     ["MAF seed",mafIdle+" g/s idle · ~"+mafCruise+" g/s cruise · ~"+mafPeak+" g/s peak","Transfer seeded from displacement and target airflow; scaled in steady-state cells against trims, low frequency first."],
+     ["VE seed","Peak ~"+vePeak+"% near "+tqRpm+" rpm","Surface shaped by head flow ("+headFlow+" cfm, I/E "+state.ieRatio+"%), cam, "+state.intake+" intake, "+state.exhaust+" exhaust. Corrected rich to lean from log evidence."],
+     ["MAP sensor",esc(state.mapId)+" · "+state.mapSensor.toUpperCase()+" linear "+MAP_SCALARS[state.mapSensor].linear+" kPa / offset "+MAP_SCALARS[state.mapSensor].offset+" kPa","KOEO must read local baro "+state.baro+" kPa at "+state.elevation+" ft before first start. Ceiling "+ceilingKpa()+" kPa; overboost cut ceiling+~3 kPa. Native P59 VE axis caps 105 kPa — boost extension is custom-OS work, stated not faked."],
+     ["Throttle identity",esc(state.tbId)+" "+state.tb+" mm · TAC "+esc(state.tacId)+" · pedal "+esc(state.pedalId),"ETC area scaled from bore (x"+(Math.pow(state.tb/87,2)).toFixed(3)+" vs 87 mm reference), flagged modelled-not-GM for uncharacterized bodies; relearn + commanded-vs-actual throttle log verify before load; reduced-power DTCs never masked."]]],
+   ["Fuel — rich-safe first",[
+     ["Power enrichment","Lambda "+lambdaSafe+" (EQ "+eqSafe+") · enable TPS/MAP altitude-aware: MAP "+Math.max(55,Math.min(75,Math.round(state.baro-12)))+" kPa @ baro "+state.baro+", zero delay under boost","One step richer than final target "+c.lambda.toFixed(2)+"; leaned toward target only across wideband-logged pulls."],
+     ["Closed-loop trims","Learn boundaries set; settle inside ±4%","Bank split beyond a few percent is mechanical — fixed with wrenches, not entries."],
+     ["DFCO","Enter closed throttle above "+(c.idle+1200)+" rpm · exit "+(c.idle+400)+" rpm",state.cats==="none"?"No converters: lift-off character shaped within bounds.":"Converters fitted: decel enrichment bounded to protect substrate."]]],
+   ["Spark — conservative first",[
+     ["Idle / cruise / WOT",idleSpark+"° idle · ~"+cruiseSpark+"° cruise · "+c.spark+"° WOT base","WOT base for "+state.compression+":1 on "+fn+(state.boost>0?" at "+state.boost+" psi":"")+"; advances only where logs show zero knock retard."],
+     ["Low-octane table",(c.spark-5)+"° WOT region, real safety net","Never copied from high-octane. The knock sensors keep their authority."],
+     ["Knock protection","Sensitivity stock · retard and recovery retained","IAT/ECT modifiers active; delivered timing in the log is the authority, not one cell."]]],
+   ["Limits and fans",[
+     ["Rev limit",revLimit+" rpm fuel cut","Peak power "+peakRpm+" rpm plus margin, capped for "+state.rockerType+" rocker valvetrain."],
+     ["Speed limiter","Raised clear of operating range","No electronic wall inside the vehicle's working envelope; tire rating remains the driver's responsibility."],
+     ["Fan control","On "+fanOn+"°F · off "+fanOff+"°F","Matched to "+state.thermostat+"°F thermostat with hysteresis; A/C request forces fan where fitted."]]],
+   ["Start, run, drive enablers — fully configured",[
+     ["VATS / security","Disabled for swap","No security relearn, no crank-no-start. The vehicle starts on the key, every time."],
+     ["EGR diagnostics",egr[0],egr[1]],
+     ["EVAP diagnostics",evap[0],evap[1]],
+     ["Catalyst diagnostics",cats[0],cats[1]],
+     ["Rear O2 diagnostics",rear[0],rear[1]],
+     ["Secondary air diagnostics",airS[0],airS[1]],
+     ["Torque management",state.trans==="manual"?"Abuse limits raised, bounded":"Upshift torque reduction "+tmPct+"% retained · abuse/brake TM posture set to allow launch without deleting protection","Configured, not deleted: the transmission survives, the vehicle launches and drives, nothing intervenes to stop datalogging."],
+     ["Transmission baseline",state.trans==="manual"?"Reverse lockout + clutch-in idle catch":state.trans.toUpperCase()+" WOT shifts "+peakRpm+" rpm · TCC apply ~"+tccMph+" mph, brake release","Part-throttle points with hysteresis against hunting; lockup out of WOT on street combinations."],
+     ["Speedometer calibration",vssPulses.toLocaleString("en-US")+" pulses/mile",state.gear+" gear, "+state.tireDia+" in tire ("+tireRev+" rev/mile), 40-tooth reluctor basis."]]]
+  ];
+  const checklist=[
+    "Verify fuel pressure at "+state.pressure+" psi key-on and at idle; no pressure, no start attempt beyond prime.",
+    "Wideband fitted, calibrated, and logging before first start. Oil pressure and coolant temperature watched by a human, not a hope.",
+    "First start: idle only. Confirm "+c.idle+" rpm warm, trims moving toward ±4%, no knock retard, charging voltage healthy.",
+    "First drive: part throttle only, guided routine — cruise cells, gentle roll-ins. No wide-open throttle until trims and fuel pressure are verified in a log.",
+    "Upload the log. Fuel corrects rich to lean first, timing conservative to aggressive second, transmission last. That loop is the tune."];
+  const channels=["RPM","MAP","MAF g/s","TPS","ECT","IAT","spark advance","knock retard","STFT/LTFT both banks","wideband lambda","injector duty","fuel pressure","ethanol % (if fitted)","vehicle speed","gear/TCC state"];
+  return {ci,liters:+liters.toFixed(2),sections,checklist,channels,
+    combination:{bore:state.bore,stroke:state.stroke,cylinders:state.cyl,displacement_ci:ci,compression:state.compression,
+      heads:state.heads,head_flow_cfm:headFlow,ie_ratio_pct:state.ieRatio,intake:state.intake,throttle_mm:state.tb,throttle_control:state.throttle,
+      cam:{intake_duration:state.camDur,exhaust_duration:state.camDurExh,intake_lift:state.camLift,exhaust_lift:state.camLiftExh,lsa:state.lsa},
+      rockers:{type:state.rockerType,ratio:state.rockerRatio},exhaust:state.exhaust,
+      fuel:{type:state.fuel,octane:state.octane,ethanol_pct:eth,flex_sensor:state.flex,pressure_psi:state.pressure,regulator:state.regulator,injector_lb_hr:c.injUse},
+      pcm:state.pcm,os:state.os,model:MODEL,exact_ids:{throttle:state.tbId,tac:state.tacId,pedal:state.pedalId,map:state.mapId,injectors:state.injId,injector_data:state.injData,pump:state.pumpId},elevation_ft:state.elevation,baro_kpa:state.baro,boost_ceiling_psi:state.boostCeiling,transmission:state.trans,weight_lb:state.weight,gear:state.gear,tire_diameter_in:state.tireDia,target_hp:state.hp,boost_psi:state.boost}};
+}
+function baseTuneHTML(){
+  const bt=baseTune();
+  let h='<div class="sheet" id="sheet"><h4>Preliminary Base Tune — assembled by the Deacon</h4>';
+  h+='<p class="small">I assembled this from your exact combination. It will start, idle, and drive so datalogs can be obtained. Rich-safe and conservative first; the log refines it. No one else is in charge of this calibration.</p>';
+  for(const [title,rows] of bt.sections){
+    h+='<h4>'+esc(title)+'</h4><table>'+rows.map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td></tr>').join("")+'</table>';
+  }
+  h+='<h4>First-start checklist</h4><ul>'+bt.checklist.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>';
+  h+='<h4>First datalog prescription</h4><p class="small">Channels: '+esc(bt.channels.join(" · "))+'</p>';
+  h+='<div class="dl"><button class="btn" id="dlJson">Download base tune (JSON)</button><button class="btn ghost" id="dlText">Download printable sheet (text)</button></div>';
+  h+='<p class="small">Preliminary base tune for first start and datalogging. Prototype demonstration — no flashing in this page and this sheet is not a flashable bin. Verify with wideband and datalog before load.</p></div>';
+  return h;
+}
+function downloadSheet(kind){
+  const bt=baseTune();
+  let name,content,type;
+  if(kind==="json"){
+    name="vicar-deacon-base-tune.json";type="application/json";
+    content=JSON.stringify({title:"VICAR SPEEDSHOP// Preliminary Base Tune — assembled by the Deacon",
+      note:"Preliminary base tune for first start and datalogging. Prototype demonstration; not a flashable bin. Verify with wideband and datalog before load.",
+      combination:bt.combination,
+      sections:bt.sections.map(([t,rows])=>({section:t,entries:rows.map(r=>({entry:r[0],value:r[1],basis:r[2]}))})),
+      first_start_checklist:bt.checklist,first_datalog_channels:bt.channels},null,2);
+  }else{
+    name="vicar-deacon-base-tune.txt";type="text/plain";
+    content="VICAR SPEEDSHOP// — PRELIMINARY BASE TUNE\nAssembled by the Deacon. It will start, idle, and drive so datalogs can be obtained.\nRich-safe and conservative first; the log refines it.\n\n";
+    for(const [t,rows] of bt.sections){content+=t.toUpperCase()+"\n"+rows.map(r=>"  "+r[0]+": "+r[1]+"\n    "+r[2]).join("\n")+"\n\n";}
+    content+="FIRST-START CHECKLIST\n"+bt.checklist.map((x,i)=>"  "+(i+1)+". "+x).join("\n")+"\n\nFIRST DATALOG CHANNELS\n  "+bt.channels.join(" · ")+"\n\nPreliminary base tune for first start and datalogging. Prototype demonstration; not a flashable bin.\nVerify with wideband and datalog before load.\n";
+  }
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  toast("Base tune sheet downloaded.");
+}
+
+function deaconAnswer(q){
+  q=(q||"").toLowerCase();
+  const c=computed(),fn=fuelName();
+  let a;
+  if(/dead|offset|latency|character/.test(q))
+    a="Dead time is the injector's opening delay, and it changes with voltage. Enter the manufacturer's offset table at your actual fuel pressure — "+state.pressure+" psi — with the short-pulse adder and minimum pulse width whole. Get this wrong and idle and light-load fueling chase their tail no matter what the VE table says, because every small pulse carries the error at full weight.";
+  else if(/header|exhaust|collector|primary/.test(q))
+    a="Based upon the exhaust flow requirements for your combination, for best performance you require a "+c.hdr.primary+" primary tube diameter header with a "+c.hdr.len+"-inch long primary runner length feeding into a merged "+c.hdr.collector+" collector. Run a 20-inch long by 3-inch diameter collector extension before the H-pipe crossover. Smaller primaries strangle the top end; larger ones kill scavenging where you drive.";
+  else if(/pump|line|regulator|fuel system|rail/.test(q))
+    a="Install a "+c.pump.pump+" name-brand in-tank pump with at least a "+c.pump.feed+" feed line and a "+c.pump.ret+" return line. Set fuel pressure to "+state.pressure+" psi. The adjustable fuel pressure regulator goes after the second fuel rail on the return line, within 16 inches of the rail. Your combination moves roughly "+c.pump.lph+" liters per hour at full load; anything smaller is a lean condition waiting for a long pull, and fuel pressure belongs in every wide-open log.";
+  else if(/idle|stall|surge|chop/.test(q))
+    a="Target idle is "+c.idle+" rpm warm with base running airflow near "+c.braf+" g/s in gear. Airflow first, idle spark as the fast correction, fuel trims last, and log park and in-gear with accessories loaded. Idle entries are judged by delivered rpm and trims in the log, never by how the table looks.";
+  else if(/maf/.test(q))
+    a="Peak airflow for "+state.hp+" horsepower is near "+c.mafGs+" g/s. Scale the MAF transfer in steady-state cells against fuel trims, low frequency first, and keep inlet-air temperature reading real air. A scaled-wrong MAF corrupts load, spark, and transmission pressure together, which is why it is calibrated before VE is judged.";
+  else if(/\bve\b|volumetric/.test(q))
+    a="Peak VE for this combination models near "+c.ve+"%. Correct the surface rich to lean from trims and wideband error, bounded cell by cell. Bank split beyond a few percent is mechanical — leak, injector, compression — and gets fixed with wrenches before another entry is written.";
+  else if(/pe\b|power enrichment|wide.?open|wot|lambda/.test(q))
+    a="Wide-open target is lambda "+c.lambda.toFixed(2)+" on "+fn+", power-enrichment EQ near "+c.eq+" against the "+c.stoich+":1 stoich entry. Start one step richer and lean toward target across wideband-logged pulls. A pull without a wideband trace does not count, and enrichment is never a crutch for a lean cruise calibration.";
+  else if(/spark|timing|knock|advance/.test(q))
+    a="Base wide-open spark starts near "+c.spark+" degrees for "+state.compression+":1 on "+fn+", advancing only where logs show zero knock retard. Delivered timing is a stack of base plus modifiers minus retard, so the log is the authority. The low-octane table stays several degrees under the high table; copying high to low deletes the protection.";
+  else if(/dfco|decel|pops|bang|crackle/.test(q))
+    a="Decel fuel cut enters on closed throttle above roughly "+(c.idle+900)+" rpm and exits cleanly before idle. "+(state.cats==="none"?"With no converters fitted, lift-off sound can be shaped within bounds.":"With converters fitted, decel enrichment stays bounded; raw fuel melts catalyst substrate.")+" Engine braking is set deliberately in the DFCO and follower entries.";
+  else if(/shift|transmission|tcc|lockup|torque management/.test(q))
+    a=state.trans==="manual"?"Manual combination: speedometer correction, reverse lockout, and clutch-in idle airflow are the entries, with torque management bounded and deliberate.":"Wide-open shifts at "+c.shift+" rpm, part-throttle points with hysteresis against hunting, pressure in bounded steps toward 0.3-second shifts, torque management reduced and never deleted, lockup out of wide-open throttle on the street and released by a working brake switch. Transmission entries come last, after fuel and spark are proven.";
+  else if(/flex|ethanol|e85/.test(q))
+    a="Stoich for "+fn+" is "+c.stoich+":1. "+(state.flex==="yes"?"The content sensor drives stoich, cold-start, and spark blend on measured ethanol, verified live in the log before the blend is trusted.":"Without a content sensor this is a fixed-blend calibration, correct only for the fuel in the tank; pump E85 varies enough to move fueling several percent.")+" Flex is an OS and sensor strategy together, never a stoich number typed over a gasoline file.";
+  else if(/pcm|os\b|0411|p59|p01|dbc|dbw|iac/.test(q))
+    a="This build runs the "+(state.pcm==="p01"?"P01 0411":"P59")+" on operating system "+state.os+", "+(state.throttle==="dbc"?"drive by cable":"drive by wire")+". Read and back up the PCM first and keep that copy on your device. "+(state.throttle==="dbc"&&state.pcm==="p59"?"A cable throttle on a P59 requires IAC driver hardware on the board; verify the service number, because no entry creates a driver that is not fitted.":"Throttle and transmission segments must match the hardware fitted; a mismatched segment is blamed on the tune every time.");
+  else if(/datalog|log\b|revision/.test(q))
+    a="Capture warm idle in park and in gear, steady cruise through the trim cells, a controlled roll into enrichment, and one wide-open pull to "+c.shift+" rpm with wideband, knock retard, injector duty, and fuel pressure logged. Revisions then move fuel rich to lean, timing conservative to aggressive, transmission last — each bounded by the log, each demanding its follow-up log.";
+  else if(/cam|duration|lift|lsa/.test(q))
+    a="The cam on record is "+state.camDur+" degrees at .050, "+Number(state.camLift).toFixed(3)+" inch lift, "+state.lsa+" LSA, supporting the "+state.hp+" horsepower target with peak power near "+c.shift+" rpm and warm idle near "+c.idle+" rpm. Enter the card exactly as ground; degree it in and verify piston-to-valve clearance before the first start.";
+  else if(/boost|turbo|supercharg|psi/.test(q))
+    a="Boost on this combination is "+state.boost+" psi on "+fn+", with wide-open lambda "+c.lambda.toFixed(2)+" and base spark near "+c.spark+" degrees, advancing only on knock-free logs. Fuel system first — "+c.injUse+" lb/hr injectors and a "+c.pump.pump+" pump — boost last, in that order, every time.";
+  else
+    a="You need "+c.injUse+" lb/hr injectors with four spray nozzle holes for proper fueling and atomization, running at roughly "+c.duty+"% duty cycle at "+state.hp+" horsepower on "+fn+". Set fuel pressure to "+state.pressure+" psi. Install a "+c.pump.pump+" name-brand in-tank pump with at least a "+c.pump.feed+" feed line and a "+c.pump.ret+" return line. The adjustable fuel pressure regulator needs to be installed after the second fuel rail on the return line within 16 inches of the rail.";
+  const st=STEPS[state.wiz];
+  return a+"<br><br><b>Back to Step "+(state.wiz+1)+" — "+st.title+":</b> the entry on the bench is the one in the wizard below. Finish it, log it, and the next entry follows from evidence.";
+}
+function askDeacon(q){
+  $("#deaconOut").innerHTML='<div class="who">Deacon</div><p>'+deaconAnswer(q)+"</p>";
+}
+
+/* ---- shared state / quick-math ---- */
+function render(){
+  const inj=injectorSpec(),pump=pumpSpec();
+  const maf=Math.round(state.hp*0.11*10)/10;
+  const turbo=state.boost>0?(" · VS//Turbo: "+state.boost+" psi on "+state.ci+" ci ≈ "+Math.round(state.ci*state.boost*0.055)+" lb/min airflow"):"";
+  $("#quickOut").innerHTML="VS//Injector: <b>"+inj.size+" lb/hr</b> @ "+inj.duty+"% duty · VS//MAF: <b>"+maf+" lb/min</b> peak airflow · Pump: <b>"+pump.pump+"</b>"+turbo;
+  $("#gHp").textContent=state.hp+" hp";
+  $("#gBudget").textContent=money(state.budget);
+  const keep=["tab","hp","fuel","boost","ci","budget","wiz","use","pcm","os","throttle","trans","compression","camDur","camLift","lsa","heads","intake","exhaust","tb","egr","evap","cats","rearO2","filter","injLb","pressure","flex","idleGoal","bore","stroke","cyl","headFlow","ieRatio","camDurExh","camLiftExh","rockerType","rockerRatio","regulator","octane","ethanol","air","weight","gear","tireDia","thermostat","mapSensor","elevation","baro","boostCeiling","mapId","tbId","tacId","pedalId","injId","injRatedPsi","injData","pumpId","pumpCount","pumpStaged","feedLine","returnLine"];
+  const hash="#"+keep.map(k=>k+"="+encodeURIComponent(state[k])).join("&");
+  history.replaceState(null,"",hash);
+}
+function bindInputs(){
+  const map={inHp:"hp",inBoost:"boost",inCi:"ci",inBudget:"budget"};
+  for(const id in map) $("#"+id).addEventListener("input",e=>{state[map[id]]=+e.target.value||0;render();renderWizard();askDeacon($("#deaconQ").value);});
+  $("#inFuel").addEventListener("change",e=>{state.fuel=e.target.value;render();renderWizard();askDeacon($("#deaconQ").value);});
+}
+function restoreHash(){
+  const p=new URLSearchParams(location.hash.slice(1));
+  const numeric=["hp","boost","ci","budget","wiz","compression","camDur","camLift","lsa","tb","injLb","pressure","bore","stroke","cyl","headFlow","ieRatio","camDurExh","camLiftExh","rockerRatio","octane","ethanol","weight","gear","tireDia","thermostat","elevation","baro","boostCeiling","injRatedPsi","pumpCount"];
+  for(const k of ["hp","fuel","boost","ci","budget","use","pcm","os","throttle","trans","compression","camDur","camLift","lsa","heads","intake","exhaust","tb","egr","evap","cats","rearO2","filter","injLb","pressure","flex","idleGoal","wiz","bore","stroke","cyl","headFlow","ieRatio","camDurExh","camLiftExh","rockerType","rockerRatio","regulator","octane","ethanol","air","weight","gear","tireDia","thermostat","mapSensor","elevation","baro","boostCeiling","mapId","tbId","tacId","pedalId","injId","injRatedPsi","injData","pumpId","pumpCount","pumpStaged","feedLine","returnLine"]){
+    if(p.get(k)!==null)state[k]=numeric.includes(k)?+p.get(k):p.get(k);
+  }
+  if(p.get("bore")||p.get("stroke"))state.ci=Math.round(Math.PI/4*state.bore*state.bore*state.stroke*state.cyl);
+  state.wiz=Math.max(0,Math.min(STEPS.length-1,state.wiz||0));
+  $("#inHp").value=state.hp;$("#inFuel").value=state.fuel;$("#inBoost").value=state.boost;
+  $("#inCi").value=state.ci;$("#inBudget").value=state.budget;
+  if(p.get("tab")) switchTab(p.get("tab"),false);
+}
+
+/* ---- tabs ---- */
+function switchTab(tab,scroll=true){
+  state.tab=tab;
+  $$(".tabbar button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
+  $$(".track").forEach(t=>t.classList.toggle("on",t.id==="track-"+tab));
+  if(scroll&&window.innerWidth<=900) $("#tracks").scrollIntoView({behavior:"smooth"});
+  render();
+}
+$$(".tabbar button").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
+$$("[data-goto]").forEach(b=>b.addEventListener("click",()=>{
+  switchTab(b.dataset.goto);
+  if(b.dataset.ask){$("#deaconQ").value=b.dataset.ask;askDeacon(b.dataset.ask);}
+}));
+
+/* ---- creed accordion ---- */
+$("#creedToggle").addEventListener("click",()=>{
+  const open=$("#creed").classList.toggle("open");
+  $("#creedToggle").setAttribute("aria-expanded",open);
+  $("#creedToggleLabel").textContent=open?"Close Manifesto":"Read Full Manifesto";
+});
+
+/* ---- menu / share / toast ---- */
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2600);}
+$("#menuBtn").addEventListener("click",()=>{
+  const open=$("#drawer").classList.toggle("open");
+  $("#menuBtn").setAttribute("aria-expanded",open);
+});
+$$("#drawer a").forEach(a=>a.addEventListener("click",e=>{
+  if(a.dataset.menu!=="about"){e.preventDefault();toast(a.textContent+" arrives with the full release.");}
+  $("#drawer").classList.remove("open");
+}));
+$("#shareBtn").addEventListener("click",async()=>{
+  const url=location.href;
+  if(navigator.share){try{await navigator.share({title:"VICAR SPEEDSHOP//",url});}catch(e){}}
+  else{try{await navigator.clipboard.writeText(url);toast("Link copied — inputs restore from it.");}catch(e){toast(url);}}
+});
+
+/* ---- story demo animation ---- */
+let demoT=0;
+setInterval(()=>{
+  demoT+=0.06;
+  const dur=Math.round(224+Math.sin(demoT)*16);
+  const slider=$("#demoDur"); slider.value=dur;
+  $("#demoDurVal").textContent=dur+"°";
+  const tq=Math.round(441-(dur-224)*0.9);
+  $("#demoTqVal").textContent=tq+" lb-ft";
+  const peakX=185+(dur-224)*2.2, peakY=30+Math.abs(dur-224)*0.35;
+  $("#demoCurve").setAttribute("d","M5,92 C70,60 130,"+(peakY+6)+" "+peakX+","+peakY+" C235,"+(peakY-3)+" 275,40 295,58");
+},90);
+
+/* ---- chips, wizard, shop, handshake ---- */
+function chipGroup(id,cb){const el=$(id);if(!el)return;el.addEventListener("click",e=>{
+  if(!e.target.classList.contains("chip"))return;
+  [...el.children].forEach(c=>c.classList.remove("on"));e.target.classList.add("on");cb&&cb(e.target);
+});}
+chipGroup("#finderPills");chipGroup("#usageChips");
+const shopData={
+ fuel:[["Injectors, matched set","Sized from your VS//Tuning inputs. Deacon's number, not a guess."],["Fuel pump & line kit","In-tank pump, feed and return lines, regulator placement per spec."]],
+ turbo:[["Turbochargers","Matched to displacement, boost target, and fuel."],["Intercoolers & charge piping","Sized for pressure drop, not for looks."]],
+ swap:[["Swap mounts & crossmembers","Engine and transmission placement, solved once."],["Headers & exhaust","Primary diameter and length from the combination."]],
+ merch:[["Apparel","VICAR SPEEDSHOP// — The Religion of Speed."],["Leather patches","VS// 3×2, cut for the jacket and the toolbox."]]
+};
+function renderShop(){
+  $("#shopCards").innerHTML=shopData[state.shopCat].map(c=>
+   '<div class="card"><h3>'+c[0]+'</h3><p>'+c[1]+'</p><p class="small">Category preview. Products and pricing land with the shop launch.</p></div>').join("");
+}
+chipGroup("#shopChips",c=>{state.shopCat=c.dataset.cat;renderShop();});
+function wizardStep(n){$$(".step").forEach(s=>s.classList.toggle("on",+s.dataset.step===n));}
+$$("[data-next]").forEach(b=>b.addEventListener("click",()=>wizardStep(+b.dataset.next)));
+$("#handshakeBtn").addEventListener("click",()=>{
+  /* Example C10 combo -> Tuning: 6.0L, 550 hp target, gasoline, no boost */
+  state.hp=550;state.ci=364;state.fuel="gas";state.boost=0;
+  $("#inHp").value=550;$("#inCi").value=364;$("#inFuel").value="gas";$("#inBoost").value=0;
+  wizardStep(2);state.wiz=0;switchTab("tuning");
+  $("#deaconQ").value="injectors and fuel system for this combo";
+  render();renderWizard();askDeacon("injectors");
+  toast("Combo loaded in VS//Tuning.");
+});
+$("#toShopBtn").addEventListener("click",()=>{
+  state.shopCat="fuel";
+  $$("#shopChips .chip").forEach(c=>c.classList.toggle("on",c.dataset.cat==="fuel"));
+  renderShop();switchTab("shop");
+});
+$$(".app").forEach(a=>a.addEventListener("click",()=>{
+  $$(".app").forEach(x=>x.classList.remove("sel"));a.classList.add("sel");
+  toast(a.dataset.app+" opens in the full release.");
+}));
+$("#deaconBtn").addEventListener("click",()=>askDeacon($("#deaconQ").value));
+$("#deaconQ").addEventListener("keydown",e=>{if(e.key==="Enter")askDeacon(e.target.value);});
+$$("[data-q]").forEach(c=>c.addEventListener("click",()=>{$("#deaconQ").value=c.dataset.q;askDeacon(c.dataset.q);}));
+
+/* deck progress follows swipe */
+$("#deckTrack").addEventListener("scroll",e=>{
+  const t=e.target,idx=Math.round(t.scrollLeft/(t.clientWidth*0.94));
+  $$(".story").forEach((s,i)=>{[...s.querySelectorAll(".progress i")].forEach((bar,j)=>bar.classList.toggle("on",j===idx));});
+},{passive:true});
+
+$("#assembleBtn").addEventListener("click",()=>{if(gates().length){state.wiz=4;render();renderWizard();toast("Pin every exact identifier first.");return;}state.wiz=14;render();renderWizard();$("#deaconWizard").scrollIntoView({behavior:"smooth",block:"start"});});
+$("#wizBack").addEventListener("click",()=>{if(state.wiz>0){state.wiz--;render();renderWizard();$("#deaconWizard").scrollIntoView({behavior:"smooth",block:"start"});}});
+$("#wizNext").addEventListener("click",()=>{if(state.wiz>=2&&state.wiz<14&&gates().length){toast("Pin every exact identifier first — vague entries do not move on.");renderWizard();return;}state.wiz=state.wiz>=STEPS.length-1?0:state.wiz+1;render();renderWizard();$("#deaconWizard").scrollIntoView({behavior:"smooth",block:"start"});});
+bindInputs();restoreHash();renderShop();render();renderWizard();askDeacon("injectors");
+</script></body></html>
